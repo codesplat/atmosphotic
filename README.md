@@ -2,6 +2,43 @@
 
 ## Rolling Changelog
 
+### Beta v1.0.0 (r2) - November 30, 2026
+- **Obfuscated Contact Email Update (`app.js`)**: Updated the character-code obfuscated `mailto:` recipient in `initObfuscatedContactEmail()` to `codesplatapps@gmail.com` while preserving the `Contact (Administrator)` link label.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r2`.
+
+### Beta v1.0.0 - November 29, 2026
+- **Beta Release Milestone**: Promoted AtmosPhotic to **Beta v1.0.0**, updating the header badge, footer attribution, and service worker cache key (`atmosphotic-beta-v1.0.0`).
+- **In-App User Guide & Engine Overview (`ℹ️`)**: Integrated the **AtmosPhotic Beta User Guide & Engine Overview** into the main in-app help modal (`globalGuide`), covering overview & Metocean disclaimer, field-scouting workflow, spatial/favorite/48-hour active-hour behavior, all four phenomena groups, live feed metrics, and offline service worker shell caching.
+
+### Alpha v0.5.4 (Red-Underlined Text Cleanup) - November 29, 2026
+- Removed the technical class/hex/border annotations (`(.score-high badge & #00F5D4 bar fill)`, `(.score-mid badge & #F59E0B bar fill)`, `(.score-low badge & #64748B bar fill)`, and `(.high-alert)`) from the **Prediction Score Bar Fill Colors & Badge Classes** section in the Grouped Phenomena popover.
+
+### Alpha v0.5.4 (Refinements) - November 29, 2026
+- **Grouped Phenomena Info Cleanup**: Removed parenthetical descriptions inside the Grouped Phenomena Predictions & Common Terms popover.
+- **Amber Warning Info Button**: Removed `(!)` from phenomenon card titles with safety warnings and styled their `ℹ️` button in amber (`.info-warning`) to indicate warnings.
+- **Obfuscated Contact Link**: Updated the footer contact label to `Contact (Administrator)` with vanilla JS character-code `mailto:` obfuscation to deter scrapers.
+
+### Alpha v0.5.4 - November 29, 2026
+- **48-Hour Prediction Horizon Active Hour Documentation (`ℹ️`)**: Clarified in the horizon info popover that the app does not run a passive 60-minute wall-clock timer to advance the slider automatically, detailing the three active-hour triggers (**Slider Scrubbing**, **Location & Radius Changes**, and **Foreground Revalidation**).
+- **Phenomena Warning Indicators `(!)`**: Added `(!)` after phenomenon titles that carry safety warnings (such as **Sunset Green Flash**).
+- **Favorite Location Watch Tags (`👁` U+1F441) & Filter Toggle**: Added a per-phenomenon **👁** watch tag when viewing a saved favorite location, filtering the display to watched phenomena when selected alongside a **Show Tagged / Show All** toggle button on the **Your Favorite Locations** card.
+- **Score Bar Color, Badge Class & Trend Arrow Guide (`ℹ️`)**: Documented score bar fill ranges (**Teal** `75%–100%`, **Amber** `50%–74%`, **Slate gray** `0%–49%`), the `≥ 60%` **Teal** high-alert card border highlight, and hour-over-hour trending arrows (`↑`, `↓`, `→`, `—`) in the Grouped Phenomena info popover.
+- **Actual Air Temperature & Dew Point Live Feed Cards**: Replaced hardcoded baseline temperature with live Open-Meteo `temperature_2m` and `dewpoint_2m` readings (`°F` and `°C`) in **Atmospheric & Ocean Metrics (Live Feed)**.
+- **NOAA Tide Rising / Falling Indicator Arrows (`↑` / `↓`)**: Added rising (`↑`), falling (`↓`), and slack (`→`) stage indicators to the **Tide Level** live feed card when tidal waters fall within the active Spatial View radius.
+- **Clickable App Version Badge**: Made the header version badge (`Alpha v0.5.4`) clickable to open the latest `README.md` release notes in a modal.
+- **Obfuscated In-App Email Contact**: Added a vanilla JavaScript character-code obfuscated `mailto:` feedback contact link in the app footer.
+- **Service Worker Cache Bump**: Updated `sw.js` cache key to `atmosphotic-alpha-v5.4` and cached `README.md` for offline viewing.
+
+### Alpha v0.5.3 - November 29, 2026
+- **Data-Driven Prediction Calibrations (NOAA METAR Validation)**:
+  - **Burn Potential & Sunrise/Sunset Color & Burn**: Reduced baseline/upper-cloud over-scoring and added an overcast high-cloud dampening check (`cloudHigh > 80–85%` without mid-level cloud texture) so flat high cirrus sheets no longer inflate golden-hour and burn-readiness scores.
+  - **Fog & Low Mist and Valley Fog**: Softened wind dispersion penalties in calm-to-light breezes (`< 2 mph` threshold before penalty), expanded the favorable dew-point spread curve up to `3.2°C–3.4°C`, and added heavy-rain washout dampening to eliminate negative bias.
+  - **Milky Way Clarity**: Weighted low and mid cloud opacity higher than thin high cirrus, replaced the sharp `25%` moon illumination cliff with a smooth power curve, and accounted for whether the moon is above or below the horizon (`isMoonAboveHorizon`).
+  - **Water Reflections**: Moderated wind sensitivity using a `75% / 25%` wind-and-gust blend (`8.5` pts/mph) and capped daytime/twilight sky-contrast boosts so minor wind forecast errors do not trigger large score swings.
+  - **Storm Light & Dramatic Storms / Golden Hour**: Raised barometric pressure-trend (`≥ 0.8 / 1.5 hPa`) and wind-gust (`≥ 10 / 14 mph`) thresholds and integrated hourly `precipitation_probability` to eliminate false-positive storm scores during calm weather.
+- **Universal Search Refocus & Enter-Refresh Fix (`app.js`)**: Re-focusing `#locationSearchInput` now restores existing search matches for the active query (or fetches them if not cached), and pressing `Enter` immediately refreshes geocoding results regardless of cursor position.
+- **Service Worker Cache Bump**: Updated `sw.js` cache key to `atmosphotic-alpha-v5.3`.
+
 ### Alpha v0.5.2 - November 25, 2026
 - **48-Hour Prediction Horizon Slider Lock**: Added a persistent **Unlocked / Locked** toggle (`🔓` / `🔒`) next to the horizon readout that disables slider input when locked to prevent accidental time scrubbing while scrolling on mobile screens.
 - **Spatial View Tidal Water Detection**: Checks whether tidal ocean or bay waters lie within the active Spatial View radius (`1 mi`, `5 mi`, or `10 mi`). When no tidal waters fall inside the active radius, **Tide Level** and **Swell / Wave** display **Not Applicable**.

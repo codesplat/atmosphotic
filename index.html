@@ -16,7 +16,7 @@
   <header class="app-header">
     <div class="brand-container">
       <h1 class="logo-text">Atmos<span>Photic</span></h1>
-      <span class="badge-tag">Alpha v0.5.2</span>
+      <button id="versionBadgeBtn" class="badge-tag badge-tag-btn" title="View release notes & README.md">Beta v1.0.0</button>
     </div>
     
     <!-- Search Bar + Second Row Action Bar (Concise/Verbose + Favorite + Info) -->
@@ -155,9 +155,12 @@
 
     <!-- Favorites Quick Drawer -->
     <section class="favorites-section card">
-      <div class="title-row">
-        <h4>Your Favorite Locations</h4>
-        <button class="info-icon-btn" data-info-key="favoritesSection" title="Managing saved locations">ℹ️</button>
+      <div class="flex-between">
+        <div class="title-row">
+          <h4>Your Favorite Locations</h4>
+          <button class="info-icon-btn" data-info-key="favoritesSection" title="Managing saved locations">ℹ️</button>
+        </div>
+        <button id="toggleFavoriteFilterBtn" class="fav-filter-toggle-btn hidden" title="Toggle between watched (👁) phenomena only and all phenomena">Show Tagged</button>
       </div>
       <div id="favoritesList" class="favorites-list">
         <p class="subtext">No favorites added yet. Tap the heart ❤️ icon to save locations.</p>
@@ -198,7 +201,7 @@
   </div>
 
   <footer class="app-footer">
-    <p>AtmosPhotic Alpha &copy; 2026 · Powered by Open-Meteo & NOAA APIs</p>
+    <p>AtmosPhotic Beta &copy; 2026 · Powered by Open-Meteo & NOAA APIs · <span id="contactEmailSlot"></span></p>
   </footer>
 
   <!-- Leaflet JS -->

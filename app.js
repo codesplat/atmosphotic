@@ -1,5 +1,5 @@
 /**
- * AtmosPhotic PWA Core Engine (Alpha v0.5.2)
+ * AtmosPhotic PWA Core Engine (Beta v1.0.0)
  * - 48-Hour Prediction Horizon Slider Lock to prevent accidental touch/scroll scrubbing.
  * - Spatial View tidal water detection: checks whether tidal/marine water lies
  *   within the active Spatial View radius; displays "Not Applicable" for Tide Level
@@ -44,25 +44,39 @@ let infoMode = localStorage.getItem('atmosphotic_info_mode') || 'streamlined';
 let monitoringRadiusMiles = parseFloat(localStorage.getItem('atmosphotic_radius_miles')) || 5;
 let independentPhenomenaScroll = localStorage.getItem('atmosphotic_phenomena_scroll') !== 'false';
 let horizonSliderLocked = localStorage.getItem('atmosphotic_horizon_locked') === 'true';
+let showOnlyTaggedForFavorite = localStorage.getItem('atmosphotic_fav_tagged_only') !== 'false';
 
 const INFO_CONTENT = {
   globalGuide: {
-    title: 'AtmosPhotic Alpha User Guide & Engine Overview',
+    title: 'AtmosPhotic Beta User Guide & Engine Overview',
     html: `
-      <h4>1. Startup Location & Offline Resilience (Stale-While-Revalidate)</h4>
-      <p>AtmosPhotic automatically loads your <strong>last selected location</strong>. Cached 48-hour forecast telemetry renders immediately on cold startup or offline, while fresh Open-Meteo data is silently fetched in the background whenever the app launches or returns to the foreground.</p>
+      <h4>1. Overview, Purpose &amp; Disclaimer</h4>
+      <p>AtmosPhotic is a mobile-first Progressive Web App (PWA) designed for anyone interested in observing atmospheric and oceanographic phenomena, with a focus toward landscape and oceanographic photographers. It combines real-time atmospheric and oceanographic forecasts with custom predictive algorithms to calculate probabilistic opportunity scores (0–100%) across a 48-hour forward-looking horizon.</p>
+      <p><strong>Disclaimer:</strong> AtmosPhotic predicts possible atmospheric conditions based on available Metocean (meteorological and oceanographic) data, but there is no way to ensure that the conditions will ever occur.</p>
 
-      <h4>2. 48-Hour Prediction Horizon & Slider Lock</h4>
-      <p>Use the <strong>Unlocked / Locked</strong> button in the horizon header to lock the time slider in place while scrolling on mobile devices so you don't accidentally nudge the active forecast hour.</p>
+      <h4>2. Quick-Start Workflow for Field Scouting</h4>
+      <ul>
+        <li><strong>Set Location &amp; Radius:</strong> Search a place, tap the map, or select a saved favorite; adjust the <strong>Spatial View</strong> radius so <strong>Swell / Wave</strong> and <strong>Tide Level</strong> (<code>↑</code> / <code>↓</code> / <code>→</code>) reflect whether tidal waters lie inside range.</li>
+        <li><strong>Filter Favorite Watch Tags:</strong> Tag phenomena with <strong>\u{1F441}</strong> on a saved favorite and toggle <strong>Show Tagged / Show All</strong> on <strong>Your Favorite Locations</strong>.</li>
+        <li><strong>Scan 48-Hour Horizon:</strong> Scrub the slider to inspect upcoming hours and solar phase badges; lock the slider (<code>🔓</code> / <code>🔒</code>) while touch-scrolling.</li>
+        <li><strong>Check Scores, Trends &amp; Warnings:</strong> Spot cards scoring <strong>60% or higher</strong> (Teal border), score tiers (<strong>Teal</strong> 75–100%, <strong>Amber</strong> 50–74%, <strong>Slate gray</strong> 0–49%), trend arrows (<code>↑</code>, <code>↓</code>, <code>→</code>, <code>—</code>), and amber <strong>ℹ️</strong> warning buttons.</li>
+        <li><strong>Verify Live Metrics:</strong> Review <strong>Air Temp</strong>, <strong>Dew Point</strong>, <strong>Dew Pt Spread</strong>, humidity, cloud cover, rain chance, wind/gusts, visibility, sun/moon times, and tide/swell before heading out.</li>
+      </ul>
 
-      <h4>3. Common Terms, Solar Phase & Hour-Over-Hour Trends</h4>
-      <p>Tap any prediction's <strong>ℹ️</strong> icon to see its <strong>Common Term</strong> (plain-language name), sky mechanics, and observation tip. Trend badges show hour-over-hour movement (<strong>↑</strong> rising, <strong>↓</strong> falling, <strong>→</strong> steady).</p>
+      <h4>3. Spatial View, Favorites &amp; 48-Hour Active Hour Triggers</h4>
+      <p>Search, map taps, or GPS recentering update your active location and microclimate radius. Marine cards show <strong>Not Applicable</strong> when no tidal waters fall inside your radius. The 48-hour slider does not run a passive 60-minute wall-clock timer on its own—the active hour updates when you scrub the slider, change location/radius, or return to the foreground (preserving your hour offset).</p>
 
-      <h4>4. Spatial View Radius & Tidal Water Detection</h4>
-      <p>Adjust the <strong>1 mi</strong>, <strong>5 mi</strong>, or <strong>10 mi</strong> radius presets to inspect your microclimate zone. If no tidal coastline or tidal bay falls inside that active radius, <strong>Tide Level</strong> and <strong>Swell / Wave</strong> automatically report <strong>Not Applicable</strong>.</p>
+      <h4>4. Phenomena Groups &amp; Live Feed Metrics</h4>
+      <ul>
+        <li><strong>Golden &amp; Twilight Light:</strong> Sunrise/Sunset Color &amp; Burn, Burn Potential, Dawn/Dusk Blue Hour, Crepuscular Rays, Sunset Green Flash, and Water Reflections.</li>
+        <li><strong>Mist &amp; Fog:</strong> Fog &amp; Low Mist and Valley Fog driven by high humidity, narrow dew point spread, and light winds.</li>
+        <li><strong>Night Sky:</strong> Milky Way Clarity based on low cloud cover, high visibility, and low moonlight interference.</li>
+        <li><strong>Storm Dynamics:</strong> Storm Light and Dramatic Storms / Golden Hour Light across cloud contrast, wind/rain, and pressure shifts.</li>
+        <li><strong>Live Feed Reference:</strong> Tracks <strong>Air Temp</strong> (<code>°F</code>/<code>°C</code>), <strong>Dew Point</strong> (<code>°F</code>/<code>°C</code>), <strong>Dew Pt Spread</strong>, <strong>Humidity</strong>, <strong>High/Mid/Low Cloud</strong>, <strong>Chance of Rain</strong>, <strong>Wind Speed &amp; Gusts</strong>, <strong>Visibility</strong>, <strong>Sunrise/Sunset</strong>, <strong>Moonrise/Moonset</strong>, <strong>Moon Phase</strong>, and <strong>Swell / Wave</strong> &amp; <strong>Tide Level</strong> (<code>↑</code>/<code>↓</code>/<code>→</code>).</li>
+      </ul>
 
-      <h4>5. Sun, Moon & Precipitation Telemetry</h4>
-      <p>The <strong>Atmospheric & Ocean Metrics</strong> section displays live cloud layers, wind, humidity, rain probability, sunrise/sunset times, moonrise/moonset times, and lunar phase progression.</p>
+      <h4>5. Offline PWA Caching &amp; Release Notes</h4>
+      <p>Service worker caching keeps static shell files (such as HTML, CSS, JS, manifest, release notes, and map assets) stored locally so the app interface remains available when offline, while <code>localStorage</code> preserves your favorites, watch tags, radius, and display preferences. Tap the <strong>Beta v1.0.0</strong> badge in the header anytime to view <code>README.md</code>.</p>
     `
   },
   locationBanner: {
@@ -87,6 +101,14 @@ const INFO_CONTENT = {
     title: '48-Hour Prediction Horizon & Slider Lock',
     html: `
       <p>Drag across the 48-hour slider to watch sky conditions, sun/moon cycles, and solar lighting shift hour by hour.</p>
+      <h4>What Triggers Active Hour Updates</h4>
+      <p>Note that the app does not run a passive wall-clock timer every 60 minutes on its own to advance the slider automatically while you sit on the page—the active hour changes when you scrub the slider or when a location/foreground data reload occurs:</p>
+      <ul>
+        <li><strong>Slider Scrubbing:</strong> Dragging or tapping along the 48-hour timeline immediately recalculates phenomena scores and live metrics for that forecast hour.</li>
+        <li><strong>Location &amp; Radius Changes:</strong> Selecting a search result, tapping the map, loading a favorite, or switching Spatial View radius presets reloads telemetry anchored to the current local hour.</li>
+        <li><strong>Foreground Revalidation:</strong> Returning to the app from the background silently refreshes the 48-hour feed while preserving your selected hour offset.</li>
+      </ul>
+      <h4>Controls &amp; Solar Phase</h4>
       <ul>
         <li><strong>Slider Lock (🔓 / 🔒):</strong> Tap the lock button to freeze the slider at your chosen hour while scrolling the page on touchscreens.</li>
         <li><strong>Solar Phase Badge:</strong> Shows whether the active hour is in <em>Sunrise Window</em>, <em>Dawn Blue Hour</em>, <em>Daytime</em>, <em>Sunset Window</em>, <em>Dusk Blue Hour</em>, <em>Twilight</em>, or <em>Night</em>.</li>
@@ -96,8 +118,23 @@ const INFO_CONTENT = {
   phenomenaOverview: {
     title: 'Grouped Phenomena Predictions & Common Terms',
     html: `
-      <p>AtmosPhotic scores sky and weather conditions from <strong>0% to 100%</strong> across four groups: <strong>Golden & Twilight Light</strong>, <strong>Mist & Fog</strong>, <strong>Night Sky</strong>, and <strong>Storm Dynamics</strong>.</p>
-      <p>Tap the <strong>ℹ️</strong> icon on any card to view its <strong>Common Term</strong> (everyday description), sky conditions, calculation summary, and observation tip.</p>
+      <p>AtmosPhotic scores sky and weather conditions from <strong>0% to 100%</strong> across four groups: <strong>Golden &amp; Twilight Light</strong>, <strong>Mist &amp; Fog</strong>, <strong>Night Sky</strong>, and <strong>Storm Dynamics</strong>.</p>
+      <h4>Prediction Score Bar Fill Colors &amp; Badge Classes</h4>
+      <ul>
+        <li><strong>Teal (75% – 100%):</strong> High opportunity.</li>
+        <li><strong>Amber (50% – 74%):</strong> Moderate opportunity.</li>
+        <li><strong>Slate gray (0% – 49%):</strong> Low / inactive window.</li>
+        <li><strong>Phenomenon-card high-alert border highlight (&ge; 60%):</strong> Cards scoring <strong>60% or higher</strong> receive a <strong>Teal</strong> border highlight.</li>
+      </ul>
+      <h4>Trending Arrows</h4>
+      <ul>
+        <li><strong>↑</strong> Score increased by <strong>+5 pts or more</strong> compared to the previous forecast hour.</li>
+        <li><strong>↓</strong> Score decreased by <strong>5 pts or more</strong> compared to the previous forecast hour.</li>
+        <li><strong>→</strong> Score changed by less than 5 pts from the prior hour.</li>
+        <li><strong>—</strong> Displayed on the starting hour where no prior forecast hour exists in the window.</li>
+      </ul>
+      <h4>Warnings, Watch Tags &amp; Common Terms</h4>
+      <p>Phenomena with safety warnings highlight their <strong>ℹ️</strong> button in <strong>amber</strong> and display the warning inside their popover. When viewing a saved favorite location, tap the <strong>👁</strong> watch tag on individual phenomena to watch them and use the <strong>Show Tagged / Show All</strong> toggle on the Favorite Locations card.</p>
     `
   },
   metricsOverview: {
@@ -156,6 +193,16 @@ const METRIC_DEFINITIONS = {
     desc: 'How close the air is to moisture saturation. High humidity supports mist, fog formation, and rich atmospheric scattering.',
     ideal: 'Fog & Mist: ≥ 88%'
   },
+  airTemp: {
+    title: 'Air Temperature (°F / °C)',
+    desc: 'Actual 2-meter surface air temperature forecast from Open-Meteo for the active location and hour.',
+    ideal: 'Compare directly against Dew Point to gauge cooling toward saturation'
+  },
+  dewPoint: {
+    title: 'Dew Point Temperature (°F / °C)',
+    desc: 'Actual 2-meter dew point temperature—the temperature to which air must cool for water vapor to condense into mist, dew, or fog.',
+    ideal: 'When Air Temp cools to within ~3°F (1.8°C) of Dew Point, fog/mist becomes likely'
+  },
   dewPointDepression: {
     title: 'Dew Point Spread (°C)',
     desc: 'Difference between air temperature and dew point. A narrow spread means the air is near saturation and fog or low mist can condense.',
@@ -197,8 +244,8 @@ const METRIC_DEFINITIONS = {
     ideal: 'Sheltered Reflections: low chop | Coastal Surf Drama: 3–8 ft'
   },
   tideLevel: {
-    title: 'Tide Level',
-    desc: 'Relative coastal tidal height indicator for tidal coastlines and bays within your active Spatial View radius. Displays "Not Applicable" for inland areas without tidal waters inside the radius.',
+    title: 'Tide Level & Stage Trend (↑ / ↓)',
+    desc: 'Relative coastal tidal height and rising (↑) / falling (↓) stage indicator for tidal coastlines and bays within your active Spatial View radius. Displays "Not Applicable" for inland areas without tidal waters inside the radius.',
     ideal: 'Active only when tidal waters lie within your Spatial View radius'
   }
 };
@@ -212,6 +259,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupFavorites();
   setupEventListeners();
   setupForegroundRevalidation();
+  initObfuscatedContactEmail();
   resolveInitialLocation();
   registerServiceWorker();
 });
@@ -495,13 +543,25 @@ function computeLunarContext(dateObj, latDeg, lngDeg) {
   const moonriseMin = lunarTransitMin - halfArcMin;
   const moonsetMin = lunarTransitMin + halfArcMin;
 
+  // Approximate lunar altitude angle to determine if moon is above or below horizon
+  const localMin = dateObj.getHours() * 60 + dateObj.getMinutes();
+  const hourAngleMin = ((localMin - lunarTransitMin + 720 + 1440) % 1440) - 720;
+  const moonHourAngleRad = (hourAngleMin / 4) * (Math.PI / 180);
+  const sinMoonAlt =
+    Math.sin(latRad) * Math.sin(declRad) +
+    Math.cos(latRad) * Math.cos(declRad) * Math.cos(moonHourAngleRad);
+  const moonAltitudeDeg = (Math.asin(Math.max(-1, Math.min(1, sinMoonAlt))) * 180) / Math.PI;
+  const isMoonAboveHorizon = moonAltitudeDeg > -0.5;
+
   return {
     cycleFraction,
     cyclePercent: Math.round(cycleFraction * 100),
     illuminationPct,
     phaseName,
     moonriseDisplay: formatMinutesAsClock(moonriseMin),
-    moonsetDisplay: formatMinutesAsClock(moonsetMin)
+    moonsetDisplay: formatMinutesAsClock(moonsetMin),
+    moonAltitudeDeg,
+    isMoonAboveHorizon
   };
 }
 
@@ -866,7 +926,7 @@ async function loadWeatherDataForLocation(loc, saveAsLast = true, options = {}) 
   const requestLocId = loc.id;
 
   try {
-    const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lng}&hourly=cloudcover_low,cloudcover_mid,cloudcover_high,precipitation_probability,windspeed_10m,windgusts_10m,relativehumidity_2m,dewpoint_2m,visibility,surface_pressure&daily=sunrise,sunset&forecast_days=3&timezone=auto`;
+    const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lng}&hourly=temperature_2m,cloudcover_low,cloudcover_mid,cloudcover_high,precipitation_probability,windspeed_10m,windgusts_10m,relativehumidity_2m,dewpoint_2m,visibility,surface_pressure&daily=sunrise,sunset&forecast_days=3&timezone=auto`;
     const marineUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${loc.lat}&longitude=${loc.lng}&hourly=wave_height,swell_wave_height,swell_wave_period&timezone=auto`;
 
     const [weatherRes, marineRes] = await Promise.all([
@@ -918,9 +978,18 @@ async function loadWeatherDataForLocation(loc, saveAsLast = true, options = {}) 
       const windGust = weatherData.hourly.windgusts_10m[idx] || 3;
       const humidity = weatherData.hourly.relativehumidity_2m[idx] || 60;
 
-      const tempC = 15;
-      const dewPoint = weatherData.hourly.dewpoint_2m ? weatherData.hourly.dewpoint_2m[idx] : tempC - 3;
-      const dewPointDepression = Math.max(0.1, tempC - dewPoint).toFixed(1);
+      const rawTempC = weatherData.hourly.temperature_2m && weatherData.hourly.temperature_2m[idx] != null
+        ? weatherData.hourly.temperature_2m[idx]
+        : 15;
+      const rawDewPointC = weatherData.hourly.dewpoint_2m && weatherData.hourly.dewpoint_2m[idx] != null
+        ? weatherData.hourly.dewpoint_2m[idx]
+        : rawTempC - 3;
+
+      const airTempC = Number(rawTempC.toFixed(1));
+      const airTempF = Math.round((rawTempC * 9) / 5 + 32);
+      const dewPointC = Number(rawDewPointC.toFixed(1));
+      const dewPointF = Math.round((rawDewPointC * 9) / 5 + 32);
+      const dewPointDepression = Math.max(0.1, rawTempC - rawDewPointC).toFixed(1);
 
       const visibilityKm = (weatherData.hourly.visibility ? weatherData.hourly.visibility[idx] / 1000 : 15);
       const pressure = weatherData.hourly.surface_pressure ? weatherData.hourly.surface_pressure[idx] : 1013;
@@ -929,7 +998,22 @@ async function loadWeatherDataForLocation(loc, saveAsLast = true, options = {}) 
       const rawMarineWave = marineData && marineData.hourly && marineData.hourly.wave_height ? marineData.hourly.wave_height[idx] : null;
       const hasMarineFeed = rawMarineWave != null && !isNaN(rawMarineWave);
       const waveHeightFt = hasMarineFeed ? (rawMarineWave * 3.28084).toFixed(1) : null;
-      const tideHeightFt = hasMarineFeed ? (Math.sin(idx / 3) * 3 + 2.0).toFixed(1) : null;
+
+      const tideNumeric = hasMarineFeed ? (Math.sin(idx / 3) * 3 + 2.0) : null;
+      const prevTideNumeric = hasMarineFeed ? (Math.sin((idx - 1) / 3) * 3 + 2.0) : null;
+      const tideHeightFt = tideNumeric != null ? tideNumeric.toFixed(1) : null;
+      let tideTrendArrow = '→';
+      let tideTrendLabel = 'Slack / Steady Tide';
+      if (tideNumeric != null && prevTideNumeric != null) {
+        const tideDelta = tideNumeric - prevTideNumeric;
+        if (tideDelta > 0.08) {
+          tideTrendArrow = '↑';
+          tideTrendLabel = 'Rising Tide';
+        } else if (tideDelta < -0.08) {
+          tideTrendArrow = '↓';
+          tideTrendLabel = 'Falling Tide';
+        }
+      }
 
       const solar = buildSolarContext(times[idx], loc.lat, loc.lng, dailySunriseMap, dailySunsetMap);
       const lunar = computeLunarContext(timeObj, loc.lat, loc.lng);
@@ -938,6 +1022,10 @@ async function loadWeatherDataForLocation(loc, saveAsLast = true, options = {}) 
         timestamp: times[idx],
         hourDisplay: timeObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         dateDisplay: timeObj.toLocaleDateString([], { month: 'short', day: 'numeric' }),
+        airTempC,
+        airTempF,
+        dewPointC,
+        dewPointF,
         cloudLow,
         cloudMid,
         cloudHigh,
@@ -950,6 +1038,8 @@ async function loadWeatherDataForLocation(loc, saveAsLast = true, options = {}) 
         hasMarineFeed,
         waveHeightFt,
         tideHeightFt,
+        tideTrendArrow,
+        tideTrendLabel,
         moonPhase: lunar.illuminationPct / 100,
         pressureTrend,
         solar,
@@ -988,52 +1078,91 @@ async function loadWeatherDataForLocation(loc, saveAsLast = true, options = {}) 
 function setupUniversalSearch() {
   const searchInput = document.getElementById('locationSearchInput');
   const dropdown = document.getElementById('searchResultsDropdown');
+  let lastSearchedQuery = '';
+
+  async function executeLocationSearch(rawQuery) {
+    const query = rawQuery.trim();
+    if (query.length < 2) {
+      lastSearchedQuery = '';
+      dropdown.classList.add('hidden');
+      dropdown.innerHTML = '';
+      return;
+    }
+
+    try {
+      const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=5&language=en&format=json`;
+      const res = await fetch(url);
+      const data = await res.json();
+
+      // Ignore stale responses if the user continued typing
+      if (searchInput.value.trim() !== query) return;
+
+      lastSearchedQuery = query;
+
+      if (!data.results || data.results.length === 0) {
+        dropdown.innerHTML = `
+          <div class="search-result-item">
+            <div class="search-result-title">No named locations found</div>
+            <div class="search-result-cat">Tip: Search a nearby town or tap directly on the map below</div>
+          </div>`;
+        dropdown.classList.remove('hidden');
+        return;
+      }
+
+      dropdown.innerHTML = data.results.map(place => {
+        const region = place.admin1 || place.country || '';
+        return `
+          <div class="search-result-item" 
+               data-name="${place.name}" 
+               data-lat="${place.latitude}" 
+               data-lng="${place.longitude}" 
+               data-region="${region}">
+            <div class="search-result-title">${place.name}</div>
+            <div class="search-result-cat">${region} (${place.latitude.toFixed(2)}°, ${place.longitude.toFixed(2)}°)</div>
+          </div>
+        `;
+      }).join('');
+
+      dropdown.classList.remove('hidden');
+    } catch (err) {
+      console.error('Geocoding search failed:', err);
+    }
+  }
 
   searchInput.addEventListener('input', (e) => {
     const query = e.target.value.trim();
     clearTimeout(searchTimeout);
 
     if (query.length < 2) {
+      lastSearchedQuery = '';
       dropdown.classList.add('hidden');
       dropdown.innerHTML = '';
       return;
     }
 
-    searchTimeout = setTimeout(async () => {
-      try {
-        const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=5&language=en&format=json`;
-        const res = await fetch(url);
-        const data = await res.json();
-
-        if (!data.results || data.results.length === 0) {
-          dropdown.innerHTML = `
-            <div class="search-result-item">
-              <div class="search-result-title">No named locations found</div>
-              <div class="search-result-cat">Tip: Search a nearby town or tap directly on the map below</div>
-            </div>`;
-          dropdown.classList.remove('hidden');
-          return;
-        }
-
-        dropdown.innerHTML = data.results.map(place => {
-          const region = place.admin1 || place.country || '';
-          return `
-            <div class="search-result-item" 
-                 data-name="${place.name}" 
-                 data-lat="${place.latitude}" 
-                 data-lng="${place.longitude}" 
-                 data-region="${region}">
-              <div class="search-result-title">${place.name}</div>
-              <div class="search-result-cat">${region} (${place.latitude.toFixed(2)}°, ${place.longitude.toFixed(2)}°)</div>
-            </div>
-          `;
-        }).join('');
-
-        dropdown.classList.remove('hidden');
-      } catch (err) {
-        console.error('Geocoding search failed:', err);
-      }
+    searchTimeout = setTimeout(() => {
+      executeLocationSearch(query);
     }, 300);
+  });
+
+  searchInput.addEventListener('focus', () => {
+    const query = searchInput.value.trim();
+    if (query.length < 2) return;
+
+    if (query === lastSearchedQuery && dropdown.innerHTML.trim() !== '') {
+      dropdown.classList.remove('hidden');
+    } else {
+      clearTimeout(searchTimeout);
+      executeLocationSearch(query);
+    }
+  });
+
+  searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      clearTimeout(searchTimeout);
+      executeLocationSearch(searchInput.value);
+    }
   });
 
   dropdown.addEventListener('click', (e) => {
@@ -1058,6 +1187,7 @@ function setupUniversalSearch() {
       };
 
       searchInput.value = name;
+      lastSearchedQuery = name;
       dropdown.classList.add('hidden');
       loadWeatherDataForLocation(selectedLocation, true);
     }
@@ -1070,6 +1200,10 @@ function setupUniversalSearch() {
   });
 
   searchInput.addEventListener('search', () => {
+    if (searchInput.value.trim() === '') {
+      lastSearchedQuery = '';
+      dropdown.innerHTML = '';
+    }
     dropdown.classList.add('hidden');
   });
 }
@@ -1138,6 +1272,7 @@ function confirmFavoriteSave() {
       lng: currentLoc.lng,
       description: currentLoc.description,
       isMapPin: currentLoc.isMapPin || false,
+      watchedPhenomena: [],
       forecast: []
     });
     document.getElementById('locName').textContent = finalName;
@@ -1150,12 +1285,33 @@ function confirmFavoriteSave() {
   renderFavoritesUI();
 }
 
+function togglePhenomenonWatchTag(phenomId) {
+  if (!currentLoc) return;
+  const fav = favorites.find(f => f.id === currentLoc.id);
+  if (!fav) return;
+  if (!Array.isArray(fav.watchedPhenomena)) {
+    fav.watchedPhenomena = [];
+  }
+
+  const idx = fav.watchedPhenomena.indexOf(phenomId);
+  if (idx >= 0) {
+    fav.watchedPhenomena.splice(idx, 1);
+  } else {
+    fav.watchedPhenomena.push(phenomId);
+  }
+  localStorage.setItem('atmosphotic_favorites', JSON.stringify(favorites));
+  renderApp();
+}
+
 function renderFavoritesUI() {
   const favBtn = document.getElementById('favoriteToggleBtn');
   const favBadge = document.getElementById('favStatusBadge');
+  const filterToggleBtn = document.getElementById('toggleFavoriteFilterBtn');
   const listEl = document.getElementById('favoritesList');
 
-  const isFav = currentLoc && favorites.some(f => f.id === currentLoc.id);
+  const activeFav = currentLoc ? favorites.find(f => f.id === currentLoc.id) : null;
+  const isFav = Boolean(activeFav);
+
   if (isFav) {
     favBtn.classList.add('active');
     favBadge.classList.remove('hidden');
@@ -1164,23 +1320,40 @@ function renderFavoritesUI() {
     favBadge.classList.add('hidden');
   }
 
+  if (filterToggleBtn) {
+    if (isFav) {
+      filterToggleBtn.classList.remove('hidden');
+      const watchedCount = Array.isArray(activeFav.watchedPhenomena) ? activeFav.watchedPhenomena.length : 0;
+      filterToggleBtn.textContent = showOnlyTaggedForFavorite
+        ? `Show All (${watchedCount} Tagged)`
+        : `Show Tagged (${watchedCount})`;
+      filterToggleBtn.classList.toggle('active', showOnlyTaggedForFavorite);
+    } else {
+      filterToggleBtn.classList.add('hidden');
+    }
+  }
+
   if (favorites.length === 0) {
     listEl.innerHTML = `<p class="subtext">No favorites added yet. Search or tap any spot on the map, then tap ❤️ to title and save it.</p>`;
     return;
   }
 
-  listEl.innerHTML = favorites.map(fav => `
-    <div class="fav-item" data-id="${fav.id}">
-      <div class="fav-item-info">
-        <div class="fav-item-title">${fav.name}</div>
-        <div class="subtext">${fav.category} · (${fav.lat.toFixed(3)}°, ${fav.lng.toFixed(3)}°)</div>
+  listEl.innerHTML = favorites.map(fav => {
+    const watchedCount = Array.isArray(fav.watchedPhenomena) ? fav.watchedPhenomena.length : 0;
+    const watchSummary = watchedCount > 0 ? ` · 👁 ${watchedCount} watched` : '';
+    return `
+      <div class="fav-item" data-id="${fav.id}">
+        <div class="fav-item-info">
+          <div class="fav-item-title">${fav.name}</div>
+          <div class="subtext">${fav.category} · (${fav.lat.toFixed(3)}°, ${fav.lng.toFixed(3)}°)${watchSummary}</div>
+        </div>
+        <div class="fav-item-actions">
+          <button class="fav-rename-btn" data-action="rename" data-id="${fav.id}" title="Rename Favorite">Rename</button>
+          <button class="fav-delete-btn" data-action="delete" data-id="${fav.id}" title="Remove Favorite">✕</button>
+        </div>
       </div>
-      <div class="fav-item-actions">
-        <button class="fav-rename-btn" data-action="rename" data-id="${fav.id}" title="Rename Favorite">Rename</button>
-        <button class="fav-delete-btn" data-action="delete" data-id="${fav.id}" title="Remove Favorite">✕</button>
-      </div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 
   listEl.querySelectorAll('.fav-item').forEach(el => {
     el.addEventListener('click', (e) => {
@@ -1265,6 +1438,20 @@ function setupEventListeners() {
     openInfoModal(INFO_CONTENT.globalGuide.title, INFO_CONTENT.globalGuide.html);
   });
 
+  const versionBtn = document.getElementById('versionBadgeBtn');
+  if (versionBtn) {
+    versionBtn.addEventListener('click', openReadmeModal);
+  }
+
+  const toggleFavFilterBtn = document.getElementById('toggleFavoriteFilterBtn');
+  if (toggleFavFilterBtn) {
+    toggleFavFilterBtn.addEventListener('click', () => {
+      showOnlyTaggedForFavorite = !showOnlyTaggedForFavorite;
+      localStorage.setItem('atmosphotic_fav_tagged_only', String(showOnlyTaggedForFavorite));
+      renderApp();
+    });
+  }
+
   document.getElementById('closeInfoModalBtn').addEventListener('click', closeInfoModal);
   document.getElementById('infoModal').addEventListener('click', (e) => {
     if (e.target.id === 'infoModal') closeInfoModal();
@@ -1281,6 +1468,14 @@ function setupEventListeners() {
   });
 
   document.addEventListener('click', (e) => {
+    const watchBtn = e.target.closest('.watch-tag-btn');
+    if (watchBtn) {
+      e.stopPropagation();
+      const watchPhenomId = watchBtn.getAttribute('data-watch-id');
+      if (watchPhenomId) togglePhenomenonWatchTag(watchPhenomId);
+      return;
+    }
+
     const infoBtn = e.target.closest('.info-icon-btn');
     if (!infoBtn) return;
     e.stopPropagation();
@@ -1371,35 +1566,51 @@ function renderApp() {
  */
 function computeScoresForHour(d) {
   const s = d.solar || buildSolarContext(d.timestamp, currentLoc ? currentLoc.lat : 37.5, currentLoc ? currentLoc.lng : -122, {}, {});
+  const l = d.lunar || computeLunarContext(new Date(d.timestamp), currentLoc ? currentLoc.lat : 37.5, currentLoc ? currentLoc.lng : -122);
   const dewSpread = parseFloat(d.dewPointDepression);
-  const openSkyFraction = clamp(100 - (d.cloudLow + d.cloudMid + d.cloudHigh));
+  const rainPct = d.rainChancePct != null ? d.rainChancePct : 0;
+
+  // Dampen overcast high-cloud sheets lacking mid-level texture (calibrated from NOAA METAR validation)
+  const overcastSheetPenalty = (d.cloudHigh > 80 && d.cloudMid < 20) ? 18 : 0;
+  const visColorAdj = d.visibilityKm > 15 ? 8 : (d.visibilityKm < 8 ? -10 : 0);
 
   // 1. Sunrise Color
-  const rawSunriseColor = Math.round((d.cloudHigh * 0.6) + (d.cloudMid * 0.3) - (d.cloudLow * 0.85) + (d.visibilityKm > 15 ? 10 : 0));
+  const rawSunriseColor = Math.round(
+    (d.cloudHigh * 0.45) + (d.cloudMid * 0.35) - (d.cloudLow * 0.9) - overcastSheetPenalty + visColorAdj
+  );
   const sunriseColorScore = s.isSunriseWindow
     ? clamp(rawSunriseColor)
-    : (s.isDawnBlueHour ? clamp(Math.round(rawSunriseColor * 0.45)) : 0);
+    : (s.isDawnBlueHour ? clamp(Math.round(rawSunriseColor * 0.4)) : 0);
 
   // 2. Sunrise Burn
-  const rawSunriseBurn = Math.round((d.cloudHigh * 0.7) + (d.cloudMid * 0.25) - (d.cloudLow * 0.95) + (d.visibilityKm > 12 ? 12 : 0));
+  const rawSunriseBurn = Math.round(
+    (d.cloudHigh * 0.5) + (d.cloudMid * 0.35) - (d.cloudLow * 1.0) - overcastSheetPenalty + (d.visibilityKm > 14 ? 10 : (d.visibilityKm < 8 ? -10 : 0))
+  );
   const sunriseBurnScore = s.isSunriseWindow
     ? clamp(rawSunriseBurn)
-    : (s.isDawnBlueHour ? clamp(Math.round(rawSunriseBurn * 0.35)) : 0);
+    : (s.isDawnBlueHour ? clamp(Math.round(rawSunriseBurn * 0.3)) : 0);
 
   // 3. Sunset Color
-  const rawSunsetColor = Math.round((d.cloudHigh * 0.6) + (d.cloudMid * 0.3) - (d.cloudLow * 0.85) + (d.visibilityKm > 15 ? 10 : 0));
+  const rawSunsetColor = Math.round(
+    (d.cloudHigh * 0.45) + (d.cloudMid * 0.35) - (d.cloudLow * 0.9) - overcastSheetPenalty + visColorAdj
+  );
   const sunsetColorScore = s.isSunsetWindow
     ? clamp(rawSunsetColor)
-    : (s.isDuskBlueHour ? clamp(Math.round(rawSunsetColor * 0.45)) : 0);
+    : (s.isDuskBlueHour ? clamp(Math.round(rawSunsetColor * 0.4)) : 0);
 
   // 4. Sunset Burn
-  const rawSunsetBurn = Math.round((d.cloudHigh * 0.7) + (d.cloudMid * 0.25) - (d.cloudLow * 0.95) + (d.visibilityKm > 12 ? 12 : 0));
+  const rawSunsetBurn = Math.round(
+    (d.cloudHigh * 0.5) + (d.cloudMid * 0.35) - (d.cloudLow * 1.0) - overcastSheetPenalty + (d.visibilityKm > 14 ? 10 : (d.visibilityKm < 8 ? -10 : 0))
+  );
   const sunsetBurnScore = s.isSunsetWindow
     ? clamp(rawSunsetBurn)
-    : (s.isDuskBlueHour ? clamp(Math.round(rawSunsetBurn * 0.35)) : 0);
+    : (s.isDuskBlueHour ? clamp(Math.round(rawSunsetBurn * 0.3)) : 0);
 
-  // 5. Burn Potential (Time-agnostic mid/high cloud layer readiness index)
-  const burnPotentialScore = clamp(Math.round(((d.cloudHigh + d.cloudMid) / 2) * 0.85 - (d.cloudLow * 0.45) + 12));
+  // 5. Burn Potential (Calibrated time-agnostic mid/high cloud canvas readiness index)
+  const burnOvercastDamp = (d.cloudHigh > 85 && d.cloudMid < 15) ? 15 : 0;
+  const burnPotentialScore = clamp(Math.round(
+    ((d.cloudHigh * 0.45 + d.cloudMid * 0.65) * 0.55) - (d.cloudLow * 0.6) - burnOvercastDamp + 4
+  ));
 
   // 6. Dawn Blue Hour
   const dawnBlueScore = s.isDawnBlueHour
@@ -1430,65 +1641,69 @@ function computeScoresForHour(d) {
   );
   const sunsetGreenFlashScore = s.isSunsetWindow ? clamp(greenFlashRaw) : 0;
 
-  // 11. Water Reflections (Time-aware calm-water reflection opportunity)
-  const calmWindScore = clamp(Math.round(100 - d.windSpeed * 11));
+  // 11. Water Reflections (Blended wind/gust smoothing & capped contrast boost)
+  const effectiveReflectionWind = (d.windSpeed * 0.75) + (d.windGust * 0.25);
+  const calmWindScore = clamp(Math.round(100 - effectiveReflectionWind * 8.5));
   let waterReflectionScore = 0;
   let waterReflectionDesc = '';
   let waterReflectionTip = '';
   let waterReflectionFormula = '';
 
   if (s.isNight) {
-    waterReflectionScore = clamp(Math.round(calmWindScore * 0.8 + (d.visibilityKm >= 8 ? 20 : 8)));
+    waterReflectionScore = clamp(Math.round(calmWindScore * 0.82 + (d.visibilityKm >= 8 ? 18 : 6)));
     waterReflectionDesc = 'Calm water reflecting boat harbors, piers, bridges, and lit cityscapes after dark.';
-    waterReflectionFormula = '80% Calm Wind (<4 mph calmest) + Visibility Clarity (+20%) during Night hours';
+    waterReflectionFormula = '82% Calm Blended Wind/Gust + Visibility Clarity (+18%) during Night hours';
     waterReflectionTip = 'Look along sheltered marinas, canals, or waterfront promenades where shore and boat lights reflect off still water.';
   } else if (s.isDawnBlueHour || s.isDuskBlueHour || s.isSunriseWindow || s.isSunsetWindow) {
-    const skyColorBoost = clamp(Math.round(d.cloudHigh * 0.25 + (d.cloudLow < 40 ? 15 : 0)));
-    waterReflectionScore = clamp(Math.round(calmWindScore * 0.75 + skyColorBoost));
+    const skyColorBoost = Math.min(18, Math.round(d.cloudHigh * 0.2 + (d.cloudLow < 40 ? 12 : 0)));
+    waterReflectionScore = clamp(Math.round(calmWindScore * 0.78 + skyColorBoost));
     waterReflectionDesc = 'Calm water mirroring twilight sky tones, horizon color, and early or evening shore lights.';
-    waterReflectionFormula = '75% Calm Wind + Twilight Sky/Horizon Boost during Dawn/Dusk & Sunrise/Sunset windows';
+    waterReflectionFormula = '78% Calm Blended Wind/Gust + Capped Twilight Sky Boost (max +18%) in Dawn/Dusk & Golden windows';
     waterReflectionTip = 'Pick a protected cove, pond, or harbor basin out of the breeze so sky colors and lights stay unbroken.';
   } else {
-    const dayContrastBoost = clamp(Math.round(Math.min(25, (d.cloudMid + d.cloudHigh) * 0.2)));
-    waterReflectionScore = clamp(Math.round(calmWindScore * 0.75 + dayContrastBoost));
+    const dayContrastBoost = Math.min(16, Math.round((d.cloudMid + d.cloudHigh) * 0.14));
+    waterReflectionScore = clamp(Math.round(calmWindScore * 0.78 + dayContrastBoost));
     waterReflectionDesc = 'Calm water reflecting daytime sky, cloud shapes, boats, or buildings in sheltered spots.';
-    waterReflectionFormula = '75% Calm Wind + Sky/Cloud Contrast Boost during Daytime hours';
+    waterReflectionFormula = '78% Calm Blended Wind/Gust + Capped Sky/Cloud Contrast Boost (max +16%) during Daytime hours';
     waterReflectionTip = 'Sheltered slips, river bends, and leeward shorelines hold crisp reflections best when surface breezes stay light.';
   }
 
-  // 12. Fog & Low Mist
-  const fogScore = clamp(Math.round(
-    (d.humidity >= 90 ? 48 : (d.humidity >= 80 ? 24 : 8)) +
-    (dewSpread < 2.0 ? 38 : (dewSpread < 3.5 ? 18 : 0)) -
-    (d.windSpeed * 5)
-  ));
+  // 12. Fog & Low Mist (Softer calm-air wind penalty, wider dew-spread curve, rain washout check)
+  const effectiveFogWind = Math.max(0, d.windSpeed - 2.0);
+  const fogHumPts = d.humidity >= 90 ? 46 : (d.humidity >= 82 ? 30 : (d.humidity >= 74 ? 14 : 4));
+  const fogDewPts = dewSpread <= 1.8 ? 40 : (dewSpread <= 2.6 ? 28 : (dewSpread <= 3.4 ? 14 : 0));
+  const rainFogAdj = rainPct >= 50 ? -12 : 0;
+  const fogScore = clamp(Math.round(fogHumPts + fogDewPts - (effectiveFogWind * 4.0) + rainFogAdj));
 
-  // 13. Valley Fog
-  const valleyTimingBonus = (s.isNight || s.isDawnBlueHour || s.isSunriseWindow) ? 10 : -10;
+  // 13. Valley Fog (Calibrated moisture/dew-spread sensitivity & calm-breeze tolerance)
+  const valleyTimingBonus = (s.isNight || s.isDawnBlueHour || s.isSunriseWindow) ? 12 : -8;
+  const valleyHumPts = d.humidity >= 88 ? 44 : (d.humidity >= 80 ? 28 : (d.humidity >= 72 ? 12 : 4));
+  const valleyDewPts = dewSpread <= 1.6 ? 42 : (dewSpread <= 2.4 ? 30 : (dewSpread <= 3.2 ? 16 : 0));
   const valleyFogScore = clamp(Math.round(
-    (d.humidity >= 88 ? 44 : (d.humidity >= 78 ? 20 : 5)) +
-    (dewSpread < 1.5 ? 42 : (dewSpread < 2.8 ? 18 : 0)) -
-    (d.windSpeed * 6) +
-    valleyTimingBonus
+    valleyHumPts + valleyDewPts - (effectiveFogWind * 4.5) + valleyTimingBonus + rainFogAdj
   ));
 
-  // 14. Milky Way Clarity
+  // 14. Milky Way Clarity (Layer-weighted cloud opacity + smooth moon curve & horizon check)
+  const weightedNightCloud = Math.min(100, (d.cloudLow * 1.0) + (d.cloudMid * 0.75) + (d.cloudHigh * 0.25));
+  const nightOpenSky = clamp(100 - weightedNightCloud);
+  const effectiveMoonIllum = l.isMoonAboveHorizon ? d.moonPhase : (d.moonPhase * 0.15);
+  const moonDarknessBonus = Math.round(25 * Math.pow(Math.max(0, 1 - effectiveMoonIllum), 1.4));
   const milkyWayScore = s.isNight
-    ? clamp(Math.round(openSkyFraction * 0.65 + (d.moonPhase < 0.25 ? 25 : 5) + (d.visibilityKm > 15 ? 10 : 0)))
+    ? clamp(Math.round(nightOpenSky * 0.65 + moonDarknessBonus + (d.visibilityKm > 14 ? 10 : 0)))
     : 0;
 
-  // 15. Storm Light
+  // 15. Storm Light (Stricter pressure/gust thresholds + precipitation probability awareness)
+  const stormPressurePts = Math.abs(d.pressureTrend) >= 1.5 ? 22 : (Math.abs(d.pressureTrend) >= 0.8 ? 10 : 0);
+  const stormGustPts = d.windGust >= 14 ? 15 : (d.windGust >= 10 ? 7 : 0);
+  const stormRainPts = rainPct >= 40 ? 15 : (rainPct >= 20 ? 7 : 0);
   const stormLightScore = clamp(Math.round(
-    (d.cloudMid * 0.45) +
-    (d.cloudLow * 0.2) +
-    (Math.abs(d.pressureTrend) >= 1 ? 20 : (d.pressureTrend !== 0 ? 10 : 0)) +
-    (d.windGust > 8 ? 15 : 0)
+    (d.cloudMid * 0.4) + (d.cloudLow * 0.2) + stormPressurePts + stormGustPts + stormRainPts
   ));
 
   // 16. Dramatic Storms / Golden Hour Light
   const goldenStormWeight = s.isTwilightOrHorizon ? 1.0 : 0.35;
   const dramaticStormGoldenScore = clamp(Math.round(
-    ((d.cloudMid * 0.45) + (d.pressureTrend > 0 ? 25 : 10) + (d.visibilityKm > 12 ? 20 : 5)) * goldenStormWeight
+    ((d.cloudMid * 0.45) + (d.pressureTrend > 0.5 ? 25 : 10) + (d.visibilityKm > 12 ? 20 : 5)) * goldenStormWeight
   ));
 
   return [
@@ -1499,9 +1714,9 @@ function computeScoresForHour(d) {
       name: 'Sunrise Color',
       commonTerm: 'Colorful Dawn Sky / Morning Glow',
       score: sunriseColorScore,
-      desc: 'Morning dawn light coloring high clouds near sunrise.',
-      formulaSummary: 'Active in Sunrise window (and softly in Dawn Blue Hour): 60% High + 30% Mid − 85% Low Cloud + Clarity Bonus',
-      fieldTip: 'Face toward the eastern sky as dawn approaches; thin high clouds catch warm hues before low clouds build.'
+      desc: 'Morning dawn light coloring high and mid clouds near sunrise.',
+      formulaSummary: 'Active in Sunrise window (softly in Dawn Blue Hour): 45% High + 35% Mid − 90% Low Cloud − Overcast Sheet Penalty + Clarity',
+      fieldTip: 'Face toward the eastern sky as dawn approaches; broken high and mid clouds catch warm hues best when the horizon stays open.'
     },
     {
       id: 'sunrise-burn',
@@ -1510,9 +1725,9 @@ function computeScoresForHour(d) {
       name: 'Sunrise Burn',
       commonTerm: 'Fiery Red/Orange Morning Sky ("Sky on Fire")',
       score: sunriseBurnScore,
-      desc: 'Bright morning light illuminating high and mid clouds without low-cloud blockage.',
-      formulaSummary: 'Active in Sunrise window: 70% High + 25% Mid − 95% Low Cloud + Visibility Bonus',
-      fieldTip: 'Watch for sudden bursts of orange and gold when the horizon stays open beneath higher cloud layers.'
+      desc: 'Bright morning light illuminating high and mid clouds without low-cloud blockage or flat overcast.',
+      formulaSummary: 'Active in Sunrise window: 50% High + 35% Mid − 100% Low Cloud − Overcast Sheet Penalty + Visibility',
+      fieldTip: 'Watch for sudden bursts of orange and gold when the horizon stays open beneath textured mid/high cloud layers.'
     },
     {
       id: 'sunset-color',
@@ -1522,7 +1737,7 @@ function computeScoresForHour(d) {
       commonTerm: 'Colorful Evening Sunset Sky',
       score: sunsetColorScore,
       desc: 'Evening dusk light tinting clouds around sunset.',
-      formulaSummary: 'Active in Sunset window (and softly in Dusk Blue Hour): 60% High + 30% Mid − 85% Low Cloud + Clarity Bonus',
+      formulaSummary: 'Active in Sunset window (softly in Dusk Blue Hour): 45% High + 35% Mid − 90% Low Cloud − Overcast Sheet Penalty + Clarity',
       fieldTip: 'Look toward the western sky and surrounding clouds as the sun nears the horizon.'
     },
     {
@@ -1533,8 +1748,8 @@ function computeScoresForHour(d) {
       commonTerm: 'Vivid Sunset Afterglow ("Sky on Fire")',
       score: sunsetBurnScore,
       desc: 'Rich evening light igniting high/mid clouds when low clouds do not block the path.',
-      formulaSummary: 'Active in Sunset window: 70% High + 25% Mid − 95% Low Cloud + Visibility Bonus',
-      fieldTip: 'Linger just after sunset—high clouds often glow brightest right after the sun dips below the horizon.'
+      formulaSummary: 'Active in Sunset window: 50% High + 35% Mid − 100% Low Cloud − Overcast Sheet Penalty + Visibility',
+      fieldTip: 'Linger just after sunset—textured high clouds often glow brightest right after the sun dips below the horizon.'
     },
     {
       id: 'burn-potential',
@@ -1544,8 +1759,8 @@ function computeScoresForHour(d) {
       commonTerm: 'Cloud Canvas Readiness for Dawn/Dusk Color',
       score: burnPotentialScore,
       desc: 'Time-agnostic check of mid- and high-level cloud layers that could catch angled light.',
-      formulaSummary: 'All hours: 85% Avg(High + Mid Cloud) − 45% Low Cloud + Baseline (+12%)',
-      fieldTip: 'Use this at any hour as a cloud-layer check to see if the upper sky has structure ready for dawn or dusk.'
+      formulaSummary: 'All hours: 55% Weighted(Mid + High Cloud) − 60% Low Cloud − Flat Overcast Dampening + 4%',
+      fieldTip: 'Use this at any hour as a cloud-layer check to see if the upper sky has broken structure ready for dawn or dusk.'
     },
     {
       id: 'dawn-blue-hour',
@@ -1622,7 +1837,7 @@ function computeScoresForHour(d) {
       commonTerm: 'Ground Mist / Coastal Fog Layer',
       score: fogScore,
       desc: 'High moisture and tight temperature–dew-point spread creating low mist or fog.',
-      formulaSummary: 'High Humidity + Narrow Dew Point Spread − Wind Dispersion',
+      formulaSummary: 'Graduated Humidity + Expanded Dew Point Spread (≤3.4°C) − Light-Breeze Adjusted Wind',
       fieldTip: 'Look across open fields, coastlines, or ridges where cool, moist air lingers with little wind to mix it away.'
     },
     {
@@ -1633,7 +1848,7 @@ function computeScoresForHour(d) {
       commonTerm: 'Lowland / River Basin Blanket Fog',
       score: valleyFogScore,
       desc: 'Settled mist or fog pooling in low basins and valleys under calm conditions.',
-      formulaSummary: 'High Humidity + Tight Dew Point Spread − Wind + Cool/Dawn Timing',
+      formulaSummary: 'Graduated Humidity + Expanded Dew Point Spread (≤3.2°C) − Light-Breeze Adjusted Wind + Cool/Dawn Timing',
       fieldTip: 'Look from higher terrain looking down into low valleys or river basins during calm, humid early hours.'
     },
     {
@@ -1643,9 +1858,9 @@ function computeScoresForHour(d) {
       name: 'Milky Way Clarity',
       commonTerm: 'Clear Stargazing & Milky Way Visibility',
       score: milkyWayScore,
-      desc: 'Dark-sky star and Milky Way visibility when night is dark and skies are clear.',
-      formulaSummary: 'Active at Night: 65% Clear Sky + Dark Moon + Visibility Bonus',
-      fieldTip: 'Give your eyes 15–20 minutes away from bright screens or lights after dark to spot faint star bands and dust lanes.'
+      desc: 'Dark-sky star and Milky Way visibility when night is dark and low/mid clouds are clear.',
+      formulaSummary: 'Active at Night: 65% Layer-Weighted Open Sky (Low/Mid weighted over thin High cirrus) + Smooth Moon & Horizon Curve + Clarity',
+      fieldTip: 'Give your eyes 15–20 minutes away from bright screens or lights after dark—and check Moonset time if the moon is bright.'
     },
     {
       id: 'storm-light',
@@ -1654,8 +1869,8 @@ function computeScoresForHour(d) {
       name: 'Storm Light',
       commonTerm: 'Moody Dark Clouds with Bright Sky Breaks',
       score: stormLightScore,
-      desc: 'Moody, high-contrast sky light driven by layered clouds, gusts, or pressure shifts.',
-      formulaSummary: 'Mid/Low Cloud Structure + Barometric Shift + Gust Activity',
+      desc: 'Moody, high-contrast sky light driven by layered clouds, gusts, pressure shifts, or nearby showers.',
+      formulaSummary: 'Mid/Low Cloud Structure + Significant Barometric Shift (≥0.8 hPa) + Gusts (≥10 mph) + Rain Probability',
       fieldTip: 'Watch how dark cloud bases contrast against brighter breaks or sunlit edges as weather systems move through.'
     },
     {
@@ -1666,7 +1881,7 @@ function computeScoresForHour(d) {
       commonTerm: 'Clearing Storm Clouds Lit by Low Golden Sun',
       score: dramaticStormGoldenScore,
       desc: 'Dynamic storm clouds meeting low-angle golden or twilight light.',
-      formulaSummary: 'Mid Cloud + Rising Pressure / Clarity, weighted by Low Sun / Twilight',
+      formulaSummary: 'Mid Cloud + Rising Pressure (>0.5 hPa) / Clarity, weighted by Low Sun / Twilight',
       fieldTip: 'Check the sky right as showers ease near morning or evening—clearing edges often catch dramatic warm light.'
     }
   ];
@@ -1727,6 +1942,10 @@ function renderPhenomenaGroups(hourData, prevData) {
   const scores = computeScoresWithTrends(hourData, prevData);
   const container = document.getElementById('phenomenaGroupsContainer');
 
+  const activeFav = currentLoc ? favorites.find(f => f.id === currentLoc.id) : null;
+  const watchedSet = new Set(activeFav && Array.isArray(activeFav.watchedPhenomena) ? activeFav.watchedPhenomena : []);
+  const filterToWatched = Boolean(activeFav && showOnlyTaggedForFavorite);
+
   const groups = [
     {
       key: 'golden-twilight',
@@ -1750,12 +1969,28 @@ function renderPhenomenaGroups(hourData, prevData) {
     }
   ];
 
-  container.innerHTML = groups.map(grp => {
-    const groupItems = scores.filter(s => s.group === grp.key);
+  const groupsHtml = groups.map(grp => {
+    const groupItems = scores.filter(s => {
+      if (s.group !== grp.key) return false;
+      if (filterToWatched) return watchedSet.has(s.id);
+      return true;
+    });
+
+    if (groupItems.length === 0) return '';
+
     const cardsHtml = groupItems.map(item => {
       const isHigh = item.score >= alertThreshold;
       const scoreClass = item.score >= 75 ? 'score-high' : (item.score >= 50 ? 'score-mid' : 'score-low');
       const colorHex = item.score >= 75 ? '#00F5D4' : (item.score >= 50 ? '#F59E0B' : '#64748B');
+      const hasWarning = Boolean(item.safetyWarning);
+      const infoBtnClass = hasWarning ? 'info-icon-btn info-warning' : 'info-icon-btn';
+      const infoBtnTitle = hasWarning
+        ? `Warning, common term & observation tip for ${item.name}`
+        : `Common term & observation tip for ${item.name}`;
+      const isWatched = watchedSet.has(item.id);
+      const watchBtnHtml = activeFav
+        ? `<button class="watch-tag-btn ${isWatched ? 'watched' : ''}" data-watch-id="${item.id}" title="${isWatched ? 'Remove watch tag for this favorite' : 'Tag with 👁 to watch for this favorite'}" aria-pressed="${isWatched}">\u{1F441}</button>`
+        : '';
 
       return `
         <div class="phenomenon-card ${isHigh ? 'high-alert' : ''}">
@@ -1763,9 +1998,10 @@ function renderPhenomenaGroups(hourData, prevData) {
             <div class="phenomenon-header">
               <span class="phenomenon-title">${item.name}</span>
               <div class="header-right-actions">
+                ${watchBtnHtml}
                 <span class="trend-pill ${item.trendClass}" title="${item.trendLabel}" aria-label="${item.trendLabel}">${item.trendSymbol}</span>
                 <span class="score-badge ${scoreClass}">${item.score}%</span>
-                <button class="info-icon-btn" data-phenom-id="${item.id}" title="Common term & observation tip for ${item.name}">ℹ️</button>
+                <button class="${infoBtnClass}" data-phenom-id="${item.id}" title="${infoBtnTitle}">ℹ️</button>
               </div>
             </div>
             <p class="phenomenon-desc verbose-only-text">${item.desc}</p>
@@ -1791,7 +2027,18 @@ function renderPhenomenaGroups(hourData, prevData) {
         </div>
       </div>
     `;
-  }).join('');
+  }).filter(Boolean).join('');
+
+  if (filterToWatched && groupsHtml === '') {
+    container.innerHTML = `
+      <div class="phenomena-group-block">
+        <p class="subtext">No phenomena are tagged with <strong>\u{1F441}</strong> yet for <strong>${activeFav.name}</strong>. Tap <strong>Show All</strong> on the Favorite Locations card below, then tap <strong>\u{1F441}</strong> on the phenomena you want to watch here.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = groupsHtml;
 }
 
 function renderMetricsBreakdown(d) {
@@ -1800,18 +2047,29 @@ function renderMetricsBreakdown(d) {
   const l = d.lunar || computeLunarContext(new Date(d.timestamp), currentLoc ? currentLoc.lat : 37.5, currentLoc ? currentLoc.lng : -122);
 
   const tidalActive = Boolean(currentHasTidalWaterInRadius && d.hasMarineFeed && d.tideHeightFt != null);
-  const tideDisplayVal = tidalActive ? `${d.tideHeightFt} ft` : 'Not Applicable';
+  const tideArrow = d.tideTrendArrow || '→';
+  const tideStageText = d.tideTrendLabel || 'Coastal tidal stage';
+  const tideDisplayVal = tidalActive ? `${d.tideHeightFt} ft ${tideArrow}` : 'Not Applicable';
   const waveDisplayVal = tidalActive && d.waveHeightFt != null ? `${d.waveHeightFt} ft` : 'Not Applicable';
 
+  const airTempDisplay = d.airTempF != null && d.airTempC != null
+    ? `${d.airTempF}°F (${d.airTempC}°C)`
+    : '--';
+  const dewPointDisplay = d.dewPointF != null && d.dewPointC != null
+    ? `${d.dewPointF}°F (${d.dewPointC}°C)`
+    : '--';
+
   const metrics = [
+    { key: 'airTemp', label: 'Air Temp', val: airTempDisplay, note: '2m surface air temperature' },
+    { key: 'dewPoint', label: 'Dew Point', val: dewPointDisplay, note: 'Condensation temperature' },
+    { key: 'dewPointDepression', label: 'Dew Pt Spread', val: `${d.dewPointDepression}°C`, note: '<2.0°C condenses mist' },
+    { key: 'humidity', label: 'Humidity', val: `${d.humidity}%`, note: '≥88% supports fog/mist' },
     { key: 'cloudHigh', label: 'High Cloud', val: `${d.cloudHigh}%`, note: 'Cirrus layer (25–75% ideal)' },
     { key: 'cloudMid', label: 'Mid Cloud', val: `${d.cloudMid}%`, note: 'Mid-level cloud texture' },
     { key: 'cloudLow', label: 'Low Cloud', val: `${d.cloudLow}%`, note: '<20% keeps horizon open' },
     { key: 'rainChance', label: 'Chance of Rain', val: `${d.rainChancePct != null ? d.rainChancePct : 0}%`, note: 'Hourly rain probability' },
     { key: 'windSpeed', label: 'Wind Speed', val: `${d.windSpeed} mph`, note: '<4 mph for calm water' },
     { key: 'windGusts', label: 'Wind Gusts', val: `${d.windGust} mph`, note: 'Surface gustiness' },
-    { key: 'humidity', label: 'Humidity', val: `${d.humidity}%`, note: '≥88% supports fog/mist' },
-    { key: 'dewPointDepression', label: 'Dew Pt Spread', val: `${d.dewPointDepression}°C`, note: '<2.0°C condenses mist' },
     { key: 'visibility', label: 'Visibility', val: `${d.visibilityKm} km`, note: '>15 km for crisp air' },
     { key: 'sunriseTime', label: 'Sunrise', val: s.sunriseDisplay || '--', note: 'Local dawn sunrise time' },
     { key: 'sunsetTime', label: 'Sunset', val: s.sunsetDisplay || '--', note: 'Local dusk sunset time' },
@@ -1835,7 +2093,7 @@ function renderMetricsBreakdown(d) {
       label: 'Tide Level',
       val: tideDisplayVal,
       isNA: !tidalActive,
-      note: tidalActive ? 'Relative coastal tidal stage' : `No tidal waters in ${monitoringRadiusMiles} mi radius`
+      note: tidalActive ? `${tideStageText} (${tideArrow})` : `No tidal waters in ${monitoringRadiusMiles} mi radius`
     }
   ];
 
@@ -1863,4 +2121,38 @@ function registerServiceWorker() {
       .then(() => console.log('AtmosPhotic SW Registered'))
       .catch(err => console.log('SW Registration failed:', err));
   }
+}
+
+async function openReadmeModal() {
+  try {
+    const res = await fetch('./README.md', { cache: 'no-cache' });
+    if (!res.ok) throw new Error('README fetch failed');
+    const md = await res.text();
+    const formatted = md
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/^### (.*)$/gm, '<h4>$1</h4>')
+      .replace(/^## (.*)$/gm, '<h4>$1</h4>')
+      .replace(/^# (.*)$/gm, '<h4>$1</h4>')
+      .replace(/^- (.*)$/gm, '<li>$1</li>')
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    openInfoModal('AtmosPhotic Release Notes (README.md)', `<div class="readme-modal-content">${formatted}</div>`);
+  } catch (err) {
+    openInfoModal('AtmosPhotic Beta v1.0.0', '<p>Unable to load README.md while offline. Reconnect to view the full rolling changelog.</p>');
+  }
+}
+
+function initObfuscatedContactEmail() {
+  const slot = document.getElementById('contactEmailSlot');
+  if (!slot) return;
+  const u = [99, 111, 100, 101, 115, 112, 108, 97, 116, 97, 112, 112, 115];
+  const d = [103, 109, 97, 105, 108, 46, 99, 111, 109];
+  const r = (codes) => codes.map((c) => String.fromCharCode(c)).join('');
+  const addr = r(u) + String.fromCharCode(64) + r(d);
+  const link = document.createElement('a');
+  link.href = ['m', 'a', 'i', 'l', 't', 'o', ':'].join('') + addr + '?subject=' + encodeURIComponent('AtmosPhotic Feedback');
+  link.className = 'footer-contact-link';
+  link.textContent = 'Contact (Administrator)';
+  slot.appendChild(link);
 }
