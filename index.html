@@ -36,6 +36,10 @@
         </div>
 
         <div class="header-icon-actions">
+          <button id="cacheLockToggleBtn" class="cache-lock-btn" aria-pressed="false" title="Lock current forecast snapshot for offline field use">
+            <span id="cacheLockIcon" aria-hidden="true">📦</span>
+            <span id="cacheLockLabel">Cache Lock</span>
+          </button>
           <button id="favoriteToggleBtn" class="fav-toggle-btn" title="Save or Remove Favorite">❤️</button>
           <button id="globalHelpBtn" class="help-toggle-btn" title="App Guide & Documentation">ℹ️</button>
         </div>
@@ -52,6 +56,7 @@
         <div class="title-row">
           <h2 id="locName">Detecting Location...</h2>
           <span id="favStatusBadge" class="fav-badge hidden">Saved Favorite</span>
+          <span id="cacheLockStatusBadge" class="cache-lock-badge hidden">Offline Cache Locked</span>
           <button class="info-icon-btn" data-info-key="locationBanner" title="About Active Location">ℹ️</button>
         </div>
         <p id="locCategory" class="subtitle">--</p>
@@ -160,7 +165,10 @@
           <h4>Your Favorite Locations</h4>
           <button class="info-icon-btn" data-info-key="favoritesSection" title="Managing saved locations">ℹ️</button>
         </div>
-        <button id="toggleFavoriteFilterBtn" class="fav-filter-toggle-btn hidden" title="Toggle between watched (👁) phenomena only and all phenomena">Show Tagged</button>
+        <div class="fav-header-actions">
+          <button id="cacheAllFavoritesBtn" class="fav-cache-all-btn hidden" title="Pre-fetch and lock offline forecast snapshots for all saved favorites">📦 Cache All</button>
+          <button id="toggleFavoriteFilterBtn" class="fav-filter-toggle-btn hidden" title="Toggle between watched (👁) phenomena only and all phenomena">Show Tagged</button>
+        </div>
       </div>
       <div id="favoritesList" class="favorites-list">
         <p class="subtext">No favorites added yet. Tap the heart ❤️ icon to save locations.</p>

@@ -1143,3 +1143,71 @@ body.streamlined-mode .verbose-only-text {
 .footer-contact-link:hover {
   text-decoration: underline;
 }
+
+/* Beta v1.0.0 (r3): Offline Cache Lock Toggle & Status Badges */
+.cache-lock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 34px;
+  padding: 0 0.6rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.cache-lock-btn:hover {
+  border-color: var(--accent-teal);
+  color: var(--text-primary);
+}
+
+.cache-lock-btn.locked {
+  border-color: var(--accent-teal);
+  background: rgba(0, 245, 212, 0.16);
+  color: var(--accent-teal);
+}
+
+.cache-lock-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: rgba(0, 245, 212, 0.16);
+  color: var(--accent-teal);
+  border: 1px solid rgba(0, 245, 212, 0.45);
+  padding: 0.12rem 0.48rem;
+  border-radius: 999px;
+}
+
+.fav-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.fav-cache-all-btn {
+  background: var(--bg-card-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  padding: 0.25rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fav-cache-all-btn:hover:not(:disabled) {
+  border-color: var(--accent-teal);
+  color: var(--accent-teal);
+}
+
+.fav-cache-all-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}

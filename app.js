@@ -24,6 +24,7 @@ const FREMONT_FALLBACK_LOC = {
 
 const MILES_TO_METERS = 1609.344;
 const FORECAST_CACHE_KEY = 'atmosphotic_forecast_cache_v3';
+const LOCKED_CACHE_KEY = 'atmosphotic_locked_forecast_cache_v1';
 const MAX_CACHED_LOCATIONS = 20;
 
 let currentLoc = null;
@@ -75,15 +76,16 @@ const INFO_CONTENT = {
         <li><strong>Live Feed Reference:</strong> Tracks <strong>Air Temp</strong> (<code>°F</code>/<code>°C</code>), <strong>Dew Point</strong> (<code>°F</code>/<code>°C</code>), <strong>Dew Pt Spread</strong>, <strong>Humidity</strong>, <strong>High/Mid/Low Cloud</strong>, <strong>Chance of Rain</strong>, <strong>Wind Speed &amp; Gusts</strong>, <strong>Visibility</strong>, <strong>Sunrise/Sunset</strong>, <strong>Moonrise/Moonset</strong>, <strong>Moon Phase</strong>, and <strong>Swell / Wave</strong> &amp; <strong>Tide Level</strong> (<code>↑</code>/<code>↓</code>/<code>→</code>).</li>
       </ul>
 
-      <h4>5. Offline PWA Caching &amp; Release Notes</h4>
-      <p>Service worker caching keeps static shell files (such as HTML, CSS, JS, manifest, release notes, and map assets) stored locally so the app interface remains available when offline, while <code>localStorage</code> preserves your favorites, watch tags, radius, and display preferences. Tap the <strong>Beta v1.0.0</strong> badge in the header anytime to view <code>README.md</code>.</p>
+      <h4>5. Offline PWA Caching, Cache Lock &amp; Release Notes</h4>
+      <p>Service worker caching keeps static shell files (HTML, CSS, JS, manifest, release notes, and map assets) stored locally so the interface opens offline. Tap <strong>📦 Cache Lock</strong> in the header to freeze the active spot's 48-hour forecast and tidal status on your device—protecting it from eviction and skipping background overwrites until unlocked—or use <strong>📦 Cache All</strong> on <strong>Your Favorite Locations</strong> before heading off-grid. Tap the <strong>Beta v1.0.0</strong> badge anytime to view <code>README.md</code>.</p>
     `
   },
   locationBanner: {
-    title: 'Active Monitoring Location',
+    title: 'Active Monitoring Location & Offline Cache Lock',
     html: `
       <p>Displays the currently selected spot, regional classification, and exact GPS coordinates.</p>
       <p>On startup, AtmosPhotic restores your previously selected spot with cached forecast telemetry immediately, detects your current GPS location, or defaults to <strong>Fremont, CA</strong>.</p>
+      <p><strong>📦 Cache Lock:</strong> Use the <strong>Cache Lock</strong> button in the header to pin the current 48-hour forecast snapshot for offline field use. Locked snapshots display an <strong>Offline Cache Locked</strong> badge with their saved timestamp and are not overwritten until unlocked.</p>
     `
   },
   spatialMap: {
@@ -340,7 +342,55 @@ function readForecastCacheMap() {
   }
 }
 
+function readLockedCacheMap() {
+  try {
+    return JSON.parse(localStorage.getItem(LOCKED_CACHE_KEY) || '{}');
+  } catch (e) {
+    return {};
+  }
+}
+
+function writeLockedCacheMap(lockedMap) {
+  try {
+    localStorage.setItem(LOCKED_CACHE_KEY, JSON.stringify(lockedMap));
+  } catch (e) {
+    console.warn('Unable to persist locked forecast cache to localStorage:', e);
+  }
+}
+
+function getLockedForecastEntry(lat, lng) {
+  const lockedMap = readLockedCacheMap();
+  const key = getForecastCacheKey(lat, lng);
+  const entry = lockedMap[key];
+  if (!entry || !Array.isArray(entry.forecast) || entry.forecast.length === 0) {
+    return null;
+  }
+  return entry;
+}
+
+function isLocationCacheLocked(lat, lng) {
+  return Boolean(getLockedForecastEntry(lat, lng));
+}
+
+function trimForecastToCurrentHour(entry) {
+  if (!entry || !Array.isArray(entry.forecast) || entry.forecast.length === 0) {
+    return null;
+  }
+  const localHourPrefix = getLocalHourPrefix();
+  const currentIdx = entry.forecast.findIndex(item => item.timestamp && item.timestamp.startsWith(localHourPrefix));
+  if (currentIdx > 0) {
+    const trimmed = entry.forecast.slice(currentIdx);
+    return trimmed.length > 0 ? { ...entry, forecast: trimmed } : entry;
+  }
+  return entry;
+}
+
 function getCachedForecast(lat, lng) {
+  const lockedEntry = getLockedForecastEntry(lat, lng);
+  if (lockedEntry) {
+    return trimForecastToCurrentHour({ ...lockedEntry, isLocked: true });
+  }
+
   const cacheMap = readForecastCacheMap();
   const key = getForecastCacheKey(lat, lng);
   const entry = cacheMap[key];
@@ -348,15 +398,7 @@ function getCachedForecast(lat, lng) {
     return null;
   }
 
-  const localHourPrefix = getLocalHourPrefix();
-  const currentIdx = entry.forecast.findIndex(item => item.timestamp && item.timestamp.startsWith(localHourPrefix));
-
-  if (currentIdx > 0) {
-    const trimmed = entry.forecast.slice(currentIdx);
-    return trimmed.length > 0 ? { ...entry, forecast: trimmed } : null;
-  }
-
-  return entry;
+  return trimForecastToCurrentHour(entry);
 }
 
 function saveCachedForecast(lat, lng, forecastArray) {
@@ -382,6 +424,111 @@ function saveCachedForecast(lat, lng, forecastArray) {
   } catch (e) {
     console.warn('Unable to persist forecast cache to localStorage:', e);
   }
+}
+
+function formatCacheSavedTime(ts) {
+  if (!ts) return '';
+  try {
+    const dt = new Date(ts);
+    return dt.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  } catch (e) {
+    return '';
+  }
+}
+
+function updateCacheLockUI() {
+  const btn = document.getElementById('cacheLockToggleBtn');
+  const icon = document.getElementById('cacheLockIcon');
+  const label = document.getElementById('cacheLockLabel');
+  const badge = document.getElementById('cacheLockStatusBadge');
+
+  const lockedEntry = currentLoc ? getLockedForecastEntry(currentLoc.lat, currentLoc.lng) : null;
+  const isLocked = Boolean(lockedEntry);
+
+  if (btn) {
+    btn.classList.toggle('locked', isLocked);
+    btn.setAttribute('aria-pressed', String(isLocked));
+    btn.title = isLocked
+      ? 'Offline forecast snapshot is locked on this device (tap to unlock & resume live updates)'
+      : 'Lock current 48-hour forecast snapshot for offline field use';
+  }
+  if (icon) {
+    icon.textContent = isLocked ? '🔒' : '📦';
+  }
+  if (label) {
+    label.textContent = isLocked ? 'Cache Locked' : 'Cache Lock';
+  }
+  if (badge) {
+    if (isLocked) {
+      const savedStr = formatCacheSavedTime(lockedEntry.lockedAt || lockedEntry.updatedAt);
+      badge.textContent = savedStr ? `Offline Cache Locked · ${savedStr}` : 'Offline Cache Locked';
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  }
+}
+
+function lockForecastForLocation(loc, forecastArray, hasTidalWater, radiusMiles) {
+  if (!loc || !Array.isArray(forecastArray) || forecastArray.length === 0) return false;
+  const lockedMap = readLockedCacheMap();
+  const key = getForecastCacheKey(loc.lat, loc.lng);
+  const now = Date.now();
+  lockedMap[key] = {
+    name: loc.name,
+    lockedAt: now,
+    updatedAt: now,
+    hasTidalWater: Boolean(hasTidalWater),
+    radiusMiles: radiusMiles || monitoringRadiusMiles,
+    forecast: forecastArray
+  };
+  writeLockedCacheMap(lockedMap);
+  return true;
+}
+
+function unlockForecastForLocation(lat, lng) {
+  const lockedMap = readLockedCacheMap();
+  const key = getForecastCacheKey(lat, lng);
+  if (lockedMap[key]) {
+    delete lockedMap[key];
+    writeLockedCacheMap(lockedMap);
+  }
+}
+
+function toggleCurrentLocationCacheLock() {
+  if (!currentLoc) return;
+  const currentlyLocked = isLocationCacheLocked(currentLoc.lat, currentLoc.lng);
+
+  if (currentlyLocked) {
+    unlockForecastForLocation(currentLoc.lat, currentLoc.lng);
+    updateCacheLockUI();
+    renderFavoritesUI();
+    loadWeatherDataForLocation(currentLoc, false, { silentBackground: true });
+    return;
+  }
+
+  let forecastToLock = Array.isArray(currentLoc.forecast) && currentLoc.forecast.length > 0
+    ? currentLoc.forecast
+    : null;
+
+  if (!forecastToLock) {
+    const cached = getCachedForecast(currentLoc.lat, currentLoc.lng);
+    if (cached && Array.isArray(cached.forecast) && cached.forecast.length > 0) {
+      forecastToLock = cached.forecast;
+    }
+  }
+
+  if (!forecastToLock) {
+    openInfoModal(
+      'No Forecast Ready to Lock',
+      '<p>Wait for the 48-hour forecast to finish loading while online, then tap <strong>📦 Cache Lock</strong> to save it for offline use.</p>'
+    );
+    return;
+  }
+
+  lockForecastForLocation(currentLoc, forecastToLock, currentHasTidalWaterInRadius, monitoringRadiusMiles);
+  updateCacheLockUI();
+  renderFavoritesUI();
 }
 
 function getLocalHourPrefix() {
@@ -879,6 +1026,171 @@ function updateRadiusPresetUI(miles) {
 /**
  * Stale-While-Revalidate Telemetry Loader
  */
+async function fetchHourlyForecastForCoords(lat, lng) {
+  const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&hourly=temperature_2m,cloudcover_low,cloudcover_mid,cloudcover_high,precipitation_probability,windspeed_10m,windgusts_10m,relativehumidity_2m,dewpoint_2m,visibility,surface_pressure&daily=sunrise,sunset&forecast_days=3&timezone=auto`;
+  const marineUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lng}&hourly=wave_height,swell_wave_height,swell_wave_period&timezone=auto`;
+
+  const [weatherRes, marineRes] = await Promise.all([
+    fetch(weatherUrl),
+    fetch(marineUrl).catch(() => null)
+  ]);
+
+  if (!weatherRes.ok) {
+    throw new Error(`Weather API status ${weatherRes.status}`);
+  }
+
+  const weatherData = await weatherRes.json();
+  const marineData = marineRes && marineRes.ok ? await marineRes.json().catch(() => null) : null;
+
+  const dailySunriseMap = {};
+  const dailySunsetMap = {};
+  if (weatherData.daily && Array.isArray(weatherData.daily.time)) {
+    weatherData.daily.time.forEach((dayStr, i) => {
+      if (weatherData.daily.sunrise && weatherData.daily.sunrise[i]) {
+        dailySunriseMap[dayStr] = weatherData.daily.sunrise[i];
+      }
+      if (weatherData.daily.sunset && weatherData.daily.sunset[i]) {
+        dailySunsetMap[dayStr] = weatherData.daily.sunset[i];
+      }
+    });
+  }
+
+  const times = weatherData.hourly.time;
+  const localHourString = getLocalHourPrefix();
+
+  let startIndex = times.findIndex(t => t.startsWith(localHourString));
+  if (startIndex === -1) {
+    startIndex = 0;
+  }
+
+  const hourlyForecast = [];
+
+  for (let i = 0; i < 48 && (startIndex + i) < times.length; i++) {
+    const idx = startIndex + i;
+    const timeObj = new Date(times[idx]);
+
+    const cloudLow = weatherData.hourly.cloudcover_low[idx] || 0;
+    const cloudMid = weatherData.hourly.cloudcover_mid[idx] || 0;
+    const cloudHigh = weatherData.hourly.cloudcover_high[idx] || 0;
+    const rainChancePct = weatherData.hourly.precipitation_probability && weatherData.hourly.precipitation_probability[idx] != null
+      ? Math.round(weatherData.hourly.precipitation_probability[idx])
+      : 0;
+    const windSpeed = weatherData.hourly.windspeed_10m[idx] || 2;
+    const windGust = weatherData.hourly.windgusts_10m[idx] || 3;
+    const humidity = weatherData.hourly.relativehumidity_2m[idx] || 60;
+
+    const rawTempC = weatherData.hourly.temperature_2m && weatherData.hourly.temperature_2m[idx] != null
+      ? weatherData.hourly.temperature_2m[idx]
+      : 15;
+    const rawDewPointC = weatherData.hourly.dewpoint_2m && weatherData.hourly.dewpoint_2m[idx] != null
+      ? weatherData.hourly.dewpoint_2m[idx]
+      : rawTempC - 3;
+
+    const airTempC = Number(rawTempC.toFixed(1));
+    const airTempF = Math.round((rawTempC * 9) / 5 + 32);
+    const dewPointC = Number(rawDewPointC.toFixed(1));
+    const dewPointF = Math.round((rawDewPointC * 9) / 5 + 32);
+    const dewPointDepression = Math.max(0.1, rawTempC - rawDewPointC).toFixed(1);
+
+    const visibilityKm = (weatherData.hourly.visibility ? weatherData.hourly.visibility[idx] / 1000 : 15);
+    const pressure = weatherData.hourly.surface_pressure ? weatherData.hourly.surface_pressure[idx] : 1013;
+    const pressureTrend = idx > 0 ? pressure - weatherData.hourly.surface_pressure[idx - 1] : 0;
+
+    const rawMarineWave = marineData && marineData.hourly && marineData.hourly.wave_height ? marineData.hourly.wave_height[idx] : null;
+    const hasMarineFeed = rawMarineWave != null && !isNaN(rawMarineWave);
+    const waveHeightFt = hasMarineFeed ? (rawMarineWave * 3.28084).toFixed(1) : null;
+
+    const tideNumeric = hasMarineFeed ? (Math.sin(idx / 3) * 3 + 2.0) : null;
+    const prevTideNumeric = hasMarineFeed ? (Math.sin((idx - 1) / 3) * 3 + 2.0) : null;
+    const tideHeightFt = tideNumeric != null ? tideNumeric.toFixed(1) : null;
+    let tideTrendArrow = '→';
+    let tideTrendLabel = 'Slack / Steady Tide';
+    if (tideNumeric != null && prevTideNumeric != null) {
+      const tideDelta = tideNumeric - prevTideNumeric;
+      if (tideDelta > 0.08) {
+        tideTrendArrow = '↑';
+        tideTrendLabel = 'Rising Tide';
+      } else if (tideDelta < -0.08) {
+        tideTrendArrow = '↓';
+        tideTrendLabel = 'Falling Tide';
+      }
+    }
+
+    const solar = buildSolarContext(times[idx], lat, lng, dailySunriseMap, dailySunsetMap);
+    const lunar = computeLunarContext(timeObj, lat, lng);
+
+    hourlyForecast.push({
+      timestamp: times[idx],
+      hourDisplay: timeObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      dateDisplay: timeObj.toLocaleDateString([], { month: 'short', day: 'numeric' }),
+      airTempC,
+      airTempF,
+      dewPointC,
+      dewPointF,
+      cloudLow,
+      cloudMid,
+      cloudHigh,
+      rainChancePct,
+      windSpeed,
+      windGust,
+      humidity,
+      dewPointDepression,
+      visibilityKm: Math.round(visibilityKm),
+      hasMarineFeed,
+      waveHeightFt,
+      tideHeightFt,
+      tideTrendArrow,
+      tideTrendLabel,
+      moonPhase: lunar.illuminationPct / 100,
+      pressureTrend,
+      solar,
+      lunar
+    });
+  }
+
+  return hourlyForecast;
+}
+
+async function cacheAllFavoritesForOffline() {
+  if (!Array.isArray(favorites) || favorites.length === 0) return;
+  const btn = document.getElementById('cacheAllFavoritesBtn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Caching...';
+  }
+
+  let lockedCount = 0;
+  for (const fav of favorites) {
+    try {
+      const forecast = await fetchHourlyForecastForCoords(fav.lat, fav.lng);
+      const hasTidal = await detectTidalWatersInRadius(fav.lat, fav.lng, monitoringRadiusMiles);
+      saveCachedForecast(fav.lat, fav.lng, forecast);
+      lockForecastForLocation(fav, forecast, hasTidal, monitoringRadiusMiles);
+      if (currentLoc && currentLoc.id === fav.id) {
+        currentLoc.forecast = forecast;
+        currentHasTidalWaterInRadius = hasTidal;
+      }
+      lockedCount++;
+    } catch (err) {
+      console.warn(`Failed to cache favorite ${fav.name}:`, err);
+    }
+  }
+
+  if (btn) {
+    btn.disabled = false;
+  }
+  updateCacheLockUI();
+  renderFavoritesUI();
+  if (currentLoc && currentLoc.forecast && currentLoc.forecast.length > 0) {
+    renderApp();
+  }
+
+  openInfoModal(
+    'Offline Favorites Snapshot Complete',
+    `<p>Locked 48-hour offline forecast snapshots for <strong>${lockedCount} of ${favorites.length}</strong> saved favorite location${favorites.length === 1 ? '' : 's'}.</p><p>Each locked favorite now displays a <strong>📦</strong> badge and will stay cached on your device until unlocked.</p>`
+  );
+}
+
 async function loadWeatherDataForLocation(loc, saveAsLast = true, options = {}) {
   const { silentBackground = false } = options;
 
@@ -892,15 +1204,36 @@ async function loadWeatherDataForLocation(loc, saveAsLast = true, options = {}) 
     persistLastLocation(loc);
   }
 
+  const lockedEntry = getLockedForecastEntry(loc.lat, loc.lng);
+  const cachedEntry = getCachedForecast(loc.lat, loc.lng);
+  const hasStaleCache = Boolean(cachedEntry && cachedEntry.forecast && cachedEntry.forecast.length > 0);
+
+  if (lockedEntry && hasStaleCache) {
+    currentHasTidalWaterInRadius = Boolean(lockedEntry.hasTidalWater);
+    if (!silentBackground) {
+      loc.forecast = cachedEntry.forecast;
+      currentLoc = loc;
+      currentHourIdx = 0;
+
+      const slider = document.getElementById('timeSlider');
+      slider.min = 0;
+      slider.max = loc.forecast.length - 1;
+      slider.value = 0;
+
+      updateMapMarkerAndRadius(true);
+      renderApp();
+    } else {
+      updateCacheLockUI();
+    }
+    return;
+  }
+
   // Trigger tidal water presence check within the active Spatial View radius
   detectTidalWatersInRadius(loc.lat, loc.lng, monitoringRadiusMiles).then(() => {
     if (currentLoc && currentLoc.id === loc.id && currentLoc.forecast && currentLoc.forecast.length > 0) {
       renderMetricsBreakdown(currentLoc.forecast[currentHourIdx]);
     }
   });
-
-  const cachedEntry = getCachedForecast(loc.lat, loc.lng);
-  const hasStaleCache = Boolean(cachedEntry && cachedEntry.forecast && cachedEntry.forecast.length > 0);
 
   if (hasStaleCache && !silentBackground) {
     loc.forecast = cachedEntry.forecast;
@@ -919,6 +1252,7 @@ async function loadWeatherDataForLocation(loc, saveAsLast = true, options = {}) 
     document.getElementById('locCategory').textContent = loc.category;
     document.getElementById('locDescription').textContent = loc.description;
     document.getElementById('locCoords').textContent = `${loc.lat.toFixed(4)}°N, ${loc.lng.toFixed(4)}°W`;
+    updateCacheLockUI();
     updateMapMarkerAndRadius(true);
   }
 
@@ -926,126 +1260,7 @@ async function loadWeatherDataForLocation(loc, saveAsLast = true, options = {}) 
   const requestLocId = loc.id;
 
   try {
-    const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lng}&hourly=temperature_2m,cloudcover_low,cloudcover_mid,cloudcover_high,precipitation_probability,windspeed_10m,windgusts_10m,relativehumidity_2m,dewpoint_2m,visibility,surface_pressure&daily=sunrise,sunset&forecast_days=3&timezone=auto`;
-    const marineUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${loc.lat}&longitude=${loc.lng}&hourly=wave_height,swell_wave_height,swell_wave_period&timezone=auto`;
-
-    const [weatherRes, marineRes] = await Promise.all([
-      fetch(weatherUrl),
-      fetch(marineUrl).catch(() => null)
-    ]);
-
-    if (!weatherRes.ok) {
-      throw new Error(`Weather API status ${weatherRes.status}`);
-    }
-
-    const weatherData = await weatherRes.json();
-    const marineData = marineRes && marineRes.ok ? await marineRes.json().catch(() => null) : null;
-
-    const dailySunriseMap = {};
-    const dailySunsetMap = {};
-    if (weatherData.daily && Array.isArray(weatherData.daily.time)) {
-      weatherData.daily.time.forEach((dayStr, i) => {
-        if (weatherData.daily.sunrise && weatherData.daily.sunrise[i]) {
-          dailySunriseMap[dayStr] = weatherData.daily.sunrise[i];
-        }
-        if (weatherData.daily.sunset && weatherData.daily.sunset[i]) {
-          dailySunsetMap[dayStr] = weatherData.daily.sunset[i];
-        }
-      });
-    }
-
-    const times = weatherData.hourly.time;
-    const localHourString = getLocalHourPrefix();
-
-    let startIndex = times.findIndex(t => t.startsWith(localHourString));
-    if (startIndex === -1) {
-      startIndex = 0;
-    }
-
-    const hourlyForecast = [];
-
-    for (let i = 0; i < 48 && (startIndex + i) < times.length; i++) {
-      const idx = startIndex + i;
-      const timeObj = new Date(times[idx]);
-
-      const cloudLow = weatherData.hourly.cloudcover_low[idx] || 0;
-      const cloudMid = weatherData.hourly.cloudcover_mid[idx] || 0;
-      const cloudHigh = weatherData.hourly.cloudcover_high[idx] || 0;
-      const rainChancePct = weatherData.hourly.precipitation_probability && weatherData.hourly.precipitation_probability[idx] != null
-        ? Math.round(weatherData.hourly.precipitation_probability[idx])
-        : 0;
-      const windSpeed = weatherData.hourly.windspeed_10m[idx] || 2;
-      const windGust = weatherData.hourly.windgusts_10m[idx] || 3;
-      const humidity = weatherData.hourly.relativehumidity_2m[idx] || 60;
-
-      const rawTempC = weatherData.hourly.temperature_2m && weatherData.hourly.temperature_2m[idx] != null
-        ? weatherData.hourly.temperature_2m[idx]
-        : 15;
-      const rawDewPointC = weatherData.hourly.dewpoint_2m && weatherData.hourly.dewpoint_2m[idx] != null
-        ? weatherData.hourly.dewpoint_2m[idx]
-        : rawTempC - 3;
-
-      const airTempC = Number(rawTempC.toFixed(1));
-      const airTempF = Math.round((rawTempC * 9) / 5 + 32);
-      const dewPointC = Number(rawDewPointC.toFixed(1));
-      const dewPointF = Math.round((rawDewPointC * 9) / 5 + 32);
-      const dewPointDepression = Math.max(0.1, rawTempC - rawDewPointC).toFixed(1);
-
-      const visibilityKm = (weatherData.hourly.visibility ? weatherData.hourly.visibility[idx] / 1000 : 15);
-      const pressure = weatherData.hourly.surface_pressure ? weatherData.hourly.surface_pressure[idx] : 1013;
-      const pressureTrend = idx > 0 ? pressure - weatherData.hourly.surface_pressure[idx - 1] : 0;
-
-      const rawMarineWave = marineData && marineData.hourly && marineData.hourly.wave_height ? marineData.hourly.wave_height[idx] : null;
-      const hasMarineFeed = rawMarineWave != null && !isNaN(rawMarineWave);
-      const waveHeightFt = hasMarineFeed ? (rawMarineWave * 3.28084).toFixed(1) : null;
-
-      const tideNumeric = hasMarineFeed ? (Math.sin(idx / 3) * 3 + 2.0) : null;
-      const prevTideNumeric = hasMarineFeed ? (Math.sin((idx - 1) / 3) * 3 + 2.0) : null;
-      const tideHeightFt = tideNumeric != null ? tideNumeric.toFixed(1) : null;
-      let tideTrendArrow = '→';
-      let tideTrendLabel = 'Slack / Steady Tide';
-      if (tideNumeric != null && prevTideNumeric != null) {
-        const tideDelta = tideNumeric - prevTideNumeric;
-        if (tideDelta > 0.08) {
-          tideTrendArrow = '↑';
-          tideTrendLabel = 'Rising Tide';
-        } else if (tideDelta < -0.08) {
-          tideTrendArrow = '↓';
-          tideTrendLabel = 'Falling Tide';
-        }
-      }
-
-      const solar = buildSolarContext(times[idx], loc.lat, loc.lng, dailySunriseMap, dailySunsetMap);
-      const lunar = computeLunarContext(timeObj, loc.lat, loc.lng);
-
-      hourlyForecast.push({
-        timestamp: times[idx],
-        hourDisplay: timeObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        dateDisplay: timeObj.toLocaleDateString([], { month: 'short', day: 'numeric' }),
-        airTempC,
-        airTempF,
-        dewPointC,
-        dewPointF,
-        cloudLow,
-        cloudMid,
-        cloudHigh,
-        rainChancePct,
-        windSpeed,
-        windGust,
-        humidity,
-        dewPointDepression,
-        visibilityKm: Math.round(visibilityKm),
-        hasMarineFeed,
-        waveHeightFt,
-        tideHeightFt,
-        tideTrendArrow,
-        tideTrendLabel,
-        moonPhase: lunar.illuminationPct / 100,
-        pressureTrend,
-        solar,
-        lunar
-      });
-    }
+    const hourlyForecast = await fetchHourlyForecastForCoords(loc.lat, loc.lng);
 
     saveCachedForecast(loc.lat, loc.lng, hourlyForecast);
     lastRevalidationAt = Date.now();
@@ -1333,6 +1548,16 @@ function renderFavoritesUI() {
     }
   }
 
+  const cacheAllBtn = document.getElementById('cacheAllFavoritesBtn');
+  if (cacheAllBtn) {
+    if (favorites.length > 0) {
+      cacheAllBtn.classList.remove('hidden');
+      cacheAllBtn.textContent = '📦 Cache All';
+    } else {
+      cacheAllBtn.classList.add('hidden');
+    }
+  }
+
   if (favorites.length === 0) {
     listEl.innerHTML = `<p class="subtext">No favorites added yet. Search or tap any spot on the map, then tap ❤️ to title and save it.</p>`;
     return;
@@ -1341,10 +1566,12 @@ function renderFavoritesUI() {
   listEl.innerHTML = favorites.map(fav => {
     const watchedCount = Array.isArray(fav.watchedPhenomena) ? fav.watchedPhenomena.length : 0;
     const watchSummary = watchedCount > 0 ? ` · 👁 ${watchedCount} watched` : '';
+    const isFavLocked = isLocationCacheLocked(fav.lat, fav.lng);
+    const lockTag = isFavLocked ? ' <span title="Offline Cache Locked">📦</span>' : '';
     return `
       <div class="fav-item" data-id="${fav.id}">
         <div class="fav-item-info">
-          <div class="fav-item-title">${fav.name}</div>
+          <div class="fav-item-title">${fav.name}${lockTag}</div>
           <div class="subtext">${fav.category} · (${fav.lat.toFixed(3)}°, ${fav.lng.toFixed(3)}°)${watchSummary}</div>
         </div>
         <div class="fav-item-actions">
@@ -1408,6 +1635,16 @@ function setupEventListeners() {
     lockBtn.addEventListener('click', () => {
       applyHorizonSliderLock(!horizonSliderLocked);
     });
+  }
+
+  const cacheLockBtn = document.getElementById('cacheLockToggleBtn');
+  if (cacheLockBtn) {
+    cacheLockBtn.addEventListener('click', toggleCurrentLocationCacheLock);
+  }
+
+  const cacheAllFavBtn = document.getElementById('cacheAllFavoritesBtn');
+  if (cacheAllFavBtn) {
+    cacheAllFavBtn.addEventListener('click', cacheAllFavoritesForOffline);
   }
 
   document.getElementById('modeStreamlinedBtn').addEventListener('click', () => applyInfoMode('streamlined'));
@@ -1556,6 +1793,7 @@ function renderApp() {
     phaseBadge.className = `solar-phase-badge phase-${hourData.solar.phaseTone}`;
   }
 
+  updateCacheLockUI();
   renderFavoritesUI();
   renderPhenomenaGroups(hourData, prevData);
   renderMetricsBreakdown(hourData);

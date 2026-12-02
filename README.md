@@ -2,6 +2,11 @@
 
 ## Rolling Changelog
 
+### Beta v1.0.0 (r3) - December 2, 2026
+- **Offline Cache Lock Toggle (`📦 Cache Lock` / `🔒 Cache Locked`)**: Added a header **Cache Lock** toggle button (`#cacheLockToggleBtn`) that freezes the active spot's 48-hour forecast snapshot and tidal water detection state in dedicated device storage (`atmosphotic_locked_forecast_cache_v1`), protecting it from the 20-location LRU eviction limit and skipping background overwrites until unlocked.
+- **Offline Cache Status Badge & Favorite Batch Caching**: Added an **Offline Cache Locked** timestamp badge in the Active Location banner, a `📦` indicator on locked entries in **Your Favorite Locations**, and a **📦 Cache All** button to pre-fetch and lock all saved favorites before heading offline.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r3`.
+
 ### Beta v1.0.0 (r2) - November 30, 2026
 - **Obfuscated Contact Email Update (`app.js`)**: Updated the character-code obfuscated `mailto:` recipient in `initObfuscatedContactEmail()` to `codesplatapps@gmail.com` while preserving the `Contact (Administrator)` link label.
 - **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r2`.
