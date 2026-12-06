@@ -8,7 +8,7 @@
 - **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r3`.
 
 ### Beta v1.0.0 (r2) - November 30, 2026
-- **Obfuscated Contact Email Update (`app.js`)**: Updated the character-code obfuscated `mailto:` recipient in `initObfuscatedContactEmail()` to `codesplatapps@gmail.com` while preserving the `Contact (Administrator)` link label.
+- **Obfuscated Contact Email Update (`app.js`)**: Updated the character-code obfuscated `mailto:` recipient in `initObfuscatedContactEmail()` to `xxx@xxx.xxx` while preserving the `Contact (Administrator)` link label.
 - **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r2`.
 
 ### Beta v1.0.0 - November 29, 2026
