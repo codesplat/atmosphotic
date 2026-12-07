@@ -25,7 +25,17 @@ const FREMONT_FALLBACK_LOC = {
 const MILES_TO_METERS = 1609.344;
 const FORECAST_CACHE_KEY = 'atmosphotic_forecast_cache_v3';
 const LOCKED_CACHE_KEY = 'atmosphotic_locked_forecast_cache_v1';
+const NOAA_STATIONS_CACHE_KEY = 'atmosphotic_noaa_tide_stations_v1';
+const CONTACT_SUBMISSIONS_KEY = 'atmosphotic_contact_submissions_v1';
+
+// Optional background relay (set a real Web3Forms access key or Formspree form ID when ready)
+const CONTACT_BACKEND_CONFIG = {
+  provider: 'web3forms',
+  web3formsAccessKey: 'bda52f29-079d-43e6-8749-80577bb89fd2',
+  formspreeFormId: ''
+};
 const MAX_CACHED_LOCATIONS = 20;
+const NOAA_MAX_STATION_MILES = 45;
 
 let currentLoc = null;
 let currentHourIdx = 0;
@@ -40,7 +50,19 @@ let lastRevalidationAt = 0;
 let currentHasTidalWaterInRadius = false;
 let tidalCheckSeq = 0;
 
-let favorites = JSON.parse(localStorage.getItem('atmosphotic_favorites') || '[]');
+let favorites = (() => {
+  try {
+    const raw = JSON.parse(localStorage.getItem('atmosphotic_favorites') || '[]');
+    if (!Array.isArray(raw)) return [];
+    // Ensure each favorite entry owns an independent cloned array of watchedPhenomena
+    return raw.map(item => ({
+      ...item,
+      watchedPhenomena: Array.isArray(item.watchedPhenomena) ? [...new Set(item.watchedPhenomena)] : []
+    }));
+  } catch (e) {
+    return [];
+  }
+})();
 let infoMode = localStorage.getItem('atmosphotic_info_mode') || 'streamlined';
 let monitoringRadiusMiles = parseFloat(localStorage.getItem('atmosphotic_radius_miles')) || 5;
 let independentPhenomenaScroll = localStorage.getItem('atmosphotic_phenomena_scroll') !== 'false';
@@ -136,7 +158,7 @@ const INFO_CONTENT = {
         <li><strong>—</strong> Displayed on the starting hour where no prior forecast hour exists in the window.</li>
       </ul>
       <h4>Warnings, Watch Tags &amp; Common Terms</h4>
-      <p>Phenomena with safety warnings highlight their <strong>ℹ️</strong> button in <strong>amber</strong> and display the warning inside their popover. When viewing a saved favorite location, tap the <strong>👁</strong> watch tag on individual phenomena to watch them and use the <strong>Show Tagged / Show All</strong> toggle on the Favorite Locations card.</p>
+      <p>Phenomena with safety warnings highlight their <strong>ℹ️</strong> button in <strong>amber</strong> and display the warning inside their popover. When viewing a saved favorite location, tap the <strong>👁</strong> watch tag on individual phenomena to watch them and use the <strong>Show All / Show Tagged</strong> toggle on the Favorite Locations card.</p>
     `
   },
   metricsOverview: {
@@ -246,9 +268,9 @@ const METRIC_DEFINITIONS = {
     ideal: 'Sheltered Reflections: low chop | Coastal Surf Drama: 3–8 ft'
   },
   tideLevel: {
-    title: 'Tide Level & Stage Trend (↑ / ↓)',
-    desc: 'Relative coastal tidal height and rising (↑) / falling (↓) stage indicator for tidal coastlines and bays within your active Spatial View radius. Displays "Not Applicable" for inland areas without tidal waters inside the radius.',
-    ideal: 'Active only when tidal waters lie within your Spatial View radius'
+    title: 'Tide Level & Stage Trend (NOAA CO-OPS · ↑ / ↓)',
+    desc: 'Live harmonic tidal height in feet (MLLW datum, where 0.0 ft is average lower low water) and rising (↑) / falling (↓) / slack (→) stage trend from the nearest NOAA CO-OPS tide station when tidal waters lie within your Spatial View radius. Displays "Not Applicable" for inland areas without tidal waters inside the radius.',
+    ideal: 'Active when tidal waters lie within your Spatial View radius (NOAA CO-OPS nearest station)'
   }
 };
 
@@ -1026,13 +1048,157 @@ function updateRadiusPresetUI(miles) {
 /**
  * Stale-While-Revalidate Telemetry Loader
  */
+function haversineMiles(lat1, lng1, lat2, lng2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const R = 3958.7613;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+    Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function formatNoaaDateParam(dateObj) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  return `${y}${m}${d}`;
+}
+
+async function getNoaaTideStationsList() {
+  try {
+    const cachedRaw = localStorage.getItem(NOAA_STATIONS_CACHE_KEY);
+    if (cachedRaw) {
+      const parsed = JSON.parse(cachedRaw);
+      if (parsed && Array.isArray(parsed.stations) && parsed.stations.length > 0 && (Date.now() - (parsed.fetchedAt || 0)) < 7 * 86400000) {
+        return parsed.stations;
+      }
+    }
+  } catch (e) {
+    // Ignore cache parse error and fetch fresh metadata
+  }
+
+  const stationsUrl = 'https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions';
+  const res = await fetch(stationsUrl);
+  if (!res.ok) {
+    throw new Error(`NOAA station list status ${res.status}`);
+  }
+  const data = await res.json();
+  const rawStations = Array.isArray(data.stations) ? data.stations : [];
+  const compactStations = rawStations
+    .filter(st => st && st.id && typeof st.lat === 'number' && typeof st.lng === 'number')
+    .map(st => ({
+      id: String(st.id),
+      name: st.name || `Station ${st.id}`,
+      state: st.state || '',
+      lat: st.lat,
+      lng: st.lng
+    }));
+
+  if (compactStations.length > 0) {
+    try {
+      localStorage.setItem(NOAA_STATIONS_CACHE_KEY, JSON.stringify({
+        fetchedAt: Date.now(),
+        stations: compactStations
+      }));
+    } catch (e) {
+      // Ignore storage quota issues
+    }
+  }
+
+  return compactStations;
+}
+
+async function findNearestNoaaTideStation(lat, lng, maxMiles = NOAA_MAX_STATION_MILES) {
+  const stations = await getNoaaTideStationsList();
+  let bestStation = null;
+  let bestDist = Infinity;
+
+  for (const st of stations) {
+    const dist = haversineMiles(lat, lng, st.lat, st.lng);
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestStation = st;
+    }
+  }
+
+  if (!bestStation || bestDist > maxMiles) {
+    return null;
+  }
+
+  return {
+    ...bestStation,
+    distanceMiles: Number(bestDist.toFixed(1))
+  };
+}
+
+async function fetchNoaaTidePredictionsForCoords(lat, lng) {
+  try {
+    const nearest = await findNearestNoaaTideStation(lat, lng, NOAA_MAX_STATION_MILES);
+    if (!nearest) return null;
+
+    const beginDate = new Date();
+    beginDate.setDate(beginDate.getDate() - 1);
+    const endDate = new Date();
+    endDate.setDate(endDate.getDate() + 3);
+
+    const params = new URLSearchParams({
+      product: 'predictions',
+      application: 'AtmosPhotic_PWA',
+      begin_date: formatNoaaDateParam(beginDate),
+      end_date: formatNoaaDateParam(endDate),
+      datum: 'MLLW',
+      station: nearest.id,
+      time_zone: 'lst_ldt',
+      units: 'english',
+      interval: 'h',
+      format: 'json'
+    });
+
+    const url = `https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?${params.toString()}`;
+    const res = await fetch(url);
+    if (!res.ok) return null;
+
+    const data = await res.json();
+    if (!data || !Array.isArray(data.predictions) || data.predictions.length === 0) {
+      return null;
+    }
+
+    // Build lookup keyed by 'YYYY-MM-DDTHH' matching Open-Meteo hourly timestamp prefix
+    const hourlyMap = {};
+    data.predictions.forEach(pt => {
+      if (!pt || !pt.t || pt.v == null) return;
+      const val = parseFloat(pt.v);
+      if (isNaN(val)) return;
+      // NOAA format: "YYYY-MM-DD HH:MM"
+      const isoHourPrefix = pt.t.replace(' ', 'T').slice(0, 13);
+      hourlyMap[isoHourPrefix] = val;
+    });
+
+    if (Object.keys(hourlyMap).length === 0) return null;
+
+    return {
+      stationId: nearest.id,
+      stationName: nearest.name,
+      distanceMiles: nearest.distanceMiles,
+      hourlyMap
+    };
+  } catch (err) {
+    console.warn('NOAA CO-OPS tide lookup unavailable, checking fallback:', err);
+    return null;
+  }
+}
+
 async function fetchHourlyForecastForCoords(lat, lng) {
   const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&hourly=temperature_2m,cloudcover_low,cloudcover_mid,cloudcover_high,precipitation_probability,windspeed_10m,windgusts_10m,relativehumidity_2m,dewpoint_2m,visibility,surface_pressure&daily=sunrise,sunset&forecast_days=3&timezone=auto`;
-  const marineUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lng}&hourly=wave_height,swell_wave_height,swell_wave_period&timezone=auto`;
+  const marineUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lng}&hourly=wave_height,swell_wave_height,swell_wave_period,sea_level_height_msl&timezone=auto`;
 
-  const [weatherRes, marineRes] = await Promise.all([
+  const [weatherRes, marineRes, noaaTideFeed] = await Promise.all([
     fetch(weatherUrl),
-    fetch(marineUrl).catch(() => null)
+    fetch(marineUrl).catch(() => null),
+    fetchNoaaTidePredictionsForCoords(lat, lng)
   ]);
 
   if (!weatherRes.ok) {
@@ -1068,6 +1234,8 @@ async function fetchHourlyForecastForCoords(lat, lng) {
   for (let i = 0; i < 48 && (startIndex + i) < times.length; i++) {
     const idx = startIndex + i;
     const timeObj = new Date(times[idx]);
+    const hourPrefix = times[idx].slice(0, 13);
+    const prevHourPrefix = idx > 0 ? times[idx - 1].slice(0, 13) : null;
 
     const cloudLow = weatherData.hourly.cloudcover_low[idx] || 0;
     const cloudMid = weatherData.hourly.cloudcover_mid[idx] || 0;
@@ -1097,20 +1265,40 @@ async function fetchHourlyForecastForCoords(lat, lng) {
     const pressureTrend = idx > 0 ? pressure - weatherData.hourly.surface_pressure[idx - 1] : 0;
 
     const rawMarineWave = marineData && marineData.hourly && marineData.hourly.wave_height ? marineData.hourly.wave_height[idx] : null;
-    const hasMarineFeed = rawMarineWave != null && !isNaN(rawMarineWave);
-    const waveHeightFt = hasMarineFeed ? (rawMarineWave * 3.28084).toFixed(1) : null;
+    const hasWaveFeed = rawMarineWave != null && !isNaN(rawMarineWave);
+    const waveHeightFt = hasWaveFeed ? (rawMarineWave * 3.28084).toFixed(1) : null;
 
-    const tideNumeric = hasMarineFeed ? (Math.sin(idx / 3) * 3 + 2.0) : null;
-    const prevTideNumeric = hasMarineFeed ? (Math.sin((idx - 1) / 3) * 3 + 2.0) : null;
+    // Live Tide Height: Primary = NOAA CO-OPS nearest station (MLLW ft), Fallback = Open-Meteo sea_level_height_msl (ft)
+    let tideNumeric = null;
+    let prevTideNumeric = null;
+    let tideSourceLabel = null;
+
+    if (noaaTideFeed && noaaTideFeed.hourlyMap[hourPrefix] != null) {
+      tideNumeric = noaaTideFeed.hourlyMap[hourPrefix];
+      prevTideNumeric = prevHourPrefix && noaaTideFeed.hourlyMap[prevHourPrefix] != null
+        ? noaaTideFeed.hourlyMap[prevHourPrefix]
+        : null;
+      tideSourceLabel = `NOAA ${noaaTideFeed.stationName} (${noaaTideFeed.distanceMiles} mi)`;
+    } else if (marineData && marineData.hourly && Array.isArray(marineData.hourly.sea_level_height_msl) && marineData.hourly.sea_level_height_msl[idx] != null) {
+      const rawMsl = marineData.hourly.sea_level_height_msl[idx];
+      if (!isNaN(rawMsl)) {
+        tideNumeric = rawMsl * 3.28084;
+        const prevMsl = idx > 0 ? marineData.hourly.sea_level_height_msl[idx - 1] : null;
+        prevTideNumeric = prevMsl != null && !isNaN(prevMsl) ? prevMsl * 3.28084 : null;
+        tideSourceLabel = 'Open-Meteo Marine Sea Level';
+      }
+    }
+
+    const hasMarineFeed = Boolean(hasWaveFeed || tideNumeric != null);
     const tideHeightFt = tideNumeric != null ? tideNumeric.toFixed(1) : null;
     let tideTrendArrow = '→';
     let tideTrendLabel = 'Slack / Steady Tide';
     if (tideNumeric != null && prevTideNumeric != null) {
       const tideDelta = tideNumeric - prevTideNumeric;
-      if (tideDelta > 0.08) {
+      if (tideDelta > 0.12) {
         tideTrendArrow = '↑';
         tideTrendLabel = 'Rising Tide';
-      } else if (tideDelta < -0.08) {
+      } else if (tideDelta < -0.12) {
         tideTrendArrow = '↓';
         tideTrendLabel = 'Falling Tide';
       }
@@ -1141,6 +1329,7 @@ async function fetchHourlyForecastForCoords(lat, lng) {
       tideHeightFt,
       tideTrendArrow,
       tideTrendLabel,
+      tideSourceLabel,
       moonPhase: lunar.illuminationPct / 100,
       pressureTrend,
       solar,
@@ -1495,26 +1684,49 @@ function confirmFavoriteSave() {
     updateMapMarkerAndRadius(false);
   }
 
-  localStorage.setItem('atmosphotic_favorites', JSON.stringify(favorites));
+  saveFavoritesToStorage();
   closeFavoriteTitleModal();
   renderFavoritesUI();
 }
 
+function findFavoriteForLocation(loc) {
+  if (!loc) return null;
+  const byId = favorites.find(f => f.id === loc.id);
+  if (byId) return byId;
+  return favorites.find(
+    f => Math.abs(Number(f.lat) - Number(loc.lat)) < 0.0005 && Math.abs(Number(f.lng) - Number(loc.lng)) < 0.0005
+  ) || null;
+}
+
+function saveFavoritesToStorage() {
+  const sanitized = favorites.map(f => ({
+    ...f,
+    watchedPhenomena: Array.isArray(f.watchedPhenomena) ? [...new Set(f.watchedPhenomena)] : []
+  }));
+  favorites = sanitized;
+  localStorage.setItem('atmosphotic_favorites', JSON.stringify(favorites));
+}
+
 function togglePhenomenonWatchTag(phenomId) {
   if (!currentLoc) return;
-  const fav = favorites.find(f => f.id === currentLoc.id);
-  if (!fav) return;
-  if (!Array.isArray(fav.watchedPhenomena)) {
-    fav.watchedPhenomena = [];
+  const favIndex = favorites.findIndex(f => f.id === currentLoc.id);
+  if (favIndex < 0) return;
+
+  const targetFav = favorites[favIndex];
+  const currentTags = Array.isArray(targetFav.watchedPhenomena) ? [...targetFav.watchedPhenomena] : [];
+  const tagIdx = currentTags.indexOf(phenomId);
+
+  if (tagIdx >= 0) {
+    currentTags.splice(tagIdx, 1);
+  } else {
+    currentTags.push(phenomId);
   }
 
-  const idx = fav.watchedPhenomena.indexOf(phenomId);
-  if (idx >= 0) {
-    fav.watchedPhenomena.splice(idx, 1);
-  } else {
-    fav.watchedPhenomena.push(phenomId);
-  }
-  localStorage.setItem('atmosphotic_favorites', JSON.stringify(favorites));
+  favorites[favIndex] = {
+    ...targetFav,
+    watchedPhenomena: currentTags
+  };
+  saveFavoritesToStorage();
   renderApp();
 }
 
@@ -1539,9 +1751,13 @@ function renderFavoritesUI() {
     if (isFav) {
       filterToggleBtn.classList.remove('hidden');
       const watchedCount = Array.isArray(activeFav.watchedPhenomena) ? activeFav.watchedPhenomena.length : 0;
+      filterToggleBtn.setAttribute('aria-pressed', String(showOnlyTaggedForFavorite));
       filterToggleBtn.textContent = showOnlyTaggedForFavorite
-        ? `Show All (${watchedCount} Tagged)`
-        : `Show Tagged (${watchedCount})`;
+        ? '\u{1F441} Show All'
+        : '\u{1F441} Show Tagged';
+      filterToggleBtn.title = showOnlyTaggedForFavorite
+        ? `Showing ${watchedCount} tagged phenomena for ${activeFav.name} (tap to Show All)`
+        : `Showing all phenomena for ${activeFav.name} (${watchedCount} tagged — tap to Show Tagged)`;
       filterToggleBtn.classList.toggle('active', showOnlyTaggedForFavorite);
     } else {
       filterToggleBtn.classList.add('hidden');
@@ -1604,7 +1820,7 @@ function renderFavoritesUI() {
       const target = favorites.find(f => f.id === id);
       if (target) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
-        loadWeatherDataForLocation({ ...target, forecast: [] }, true);
+        loadWeatherDataForLocation({ ...target, watchedPhenomena: Array.isArray(target.watchedPhenomena) ? [...target.watchedPhenomena] : [], forecast: [] }, true);
       }
     });
   });
@@ -2284,10 +2500,10 @@ function renderMetricsBreakdown(d) {
   const s = d.solar || buildSolarContext(d.timestamp, currentLoc ? currentLoc.lat : 37.5, currentLoc ? currentLoc.lng : -122, {}, {});
   const l = d.lunar || computeLunarContext(new Date(d.timestamp), currentLoc ? currentLoc.lat : 37.5, currentLoc ? currentLoc.lng : -122);
 
-  const tidalActive = Boolean(currentHasTidalWaterInRadius && d.hasMarineFeed && d.tideHeightFt != null);
+  const tidalActive = Boolean(currentHasTidalWaterInRadius && (d.tideHeightFt != null || d.waveHeightFt != null));
   const tideArrow = d.tideTrendArrow || '→';
   const tideStageText = d.tideTrendLabel || 'Coastal tidal stage';
-  const tideDisplayVal = tidalActive ? `${d.tideHeightFt} ft ${tideArrow}` : 'Not Applicable';
+  const tideDisplayVal = tidalActive && d.tideHeightFt != null ? `${d.tideHeightFt} ft ${tideArrow}` : 'Not Applicable';
   const waveDisplayVal = tidalActive && d.waveHeightFt != null ? `${d.waveHeightFt} ft` : 'Not Applicable';
 
   const airTempDisplay = d.airTempF != null && d.airTempC != null
@@ -2330,8 +2546,10 @@ function renderMetricsBreakdown(d) {
       key: 'tideLevel',
       label: 'Tide Level',
       val: tideDisplayVal,
-      isNA: !tidalActive,
-      note: tidalActive ? `${tideStageText} (${tideArrow})` : `No tidal waters in ${monitoringRadiusMiles} mi radius`
+      isNA: !(tidalActive && d.tideHeightFt != null),
+      note: tidalActive && d.tideHeightFt != null
+        ? `${tideStageText} (${tideArrow})${d.tideSourceLabel ? ' · ' + d.tideSourceLabel : ''}`
+        : `No tidal waters in ${monitoringRadiusMiles} mi radius`
     }
   ];
 
@@ -2381,16 +2599,185 @@ async function openReadmeModal() {
   }
 }
 
+function openContactAdminModal() {
+  var modal = document.getElementById('contactAdminModal');
+  var feedbackEl = document.getElementById('contactFormFeedback');
+  var subjectInput = document.getElementById('contactSubjectInput');
+  if (!modal) return;
+
+  if (feedbackEl) {
+    feedbackEl.classList.add('hidden');
+    feedbackEl.classList.remove('error');
+    feedbackEl.innerHTML = '';
+  }
+
+  if (subjectInput && !subjectInput.value.trim() && currentLoc) {
+    subjectInput.value = 'AtmosPhotic Feedback - ' + currentLoc.name;
+  }
+
+  modal.classList.remove('hidden');
+  var nameInput = document.getElementById('contactSenderName');
+  if (nameInput) {
+    setTimeout(function () { nameInput.focus(); }, 50);
+  }
+}
+
+function closeContactAdminModal() {
+  var modal = document.getElementById('contactAdminModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+async function tryBackgroundRelayPost(record) {
+  var provider = CONTACT_BACKEND_CONFIG.provider === 'formspree' ? 'formspree' : 'web3forms';
+  var key = provider === 'formspree'
+    ? String(CONTACT_BACKEND_CONFIG.formspreeFormId || '').trim()
+    : String(CONTACT_BACKEND_CONFIG.web3formsAccessKey || '').trim();
+
+  if (!key) return null;
+
+  if (provider === 'formspree') {
+    var fsRes = await fetch('https://formspree.io/f/' + encodeURIComponent(key), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({
+        name: record.name,
+        email: record.replyEmail || undefined,
+        _subject: '[AtmosPhotic - ' + record.category + '] ' + record.subject,
+        category: record.category,
+        subject: record.subject,
+        locationContext: record.locationContext,
+        submittedAt: record.submittedAt,
+        message: record.message
+      })
+    });
+    if (!fsRes.ok) throw new Error('Formspree status ' + fsRes.status);
+    return 'Formspree';
+  }
+
+  var w3Res = await fetch('https://api.web3forms.com/submit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify({
+      access_key: key,
+      from_name: 'AtmosPhotic PWA',
+      name: record.name,
+      email: record.replyEmail || 'noreply@atmosphotic.app',
+      subject: '[AtmosPhotic - ' + record.category + '] ' + record.subject,
+      category: record.category,
+      location_context: record.locationContext,
+      submitted_at: record.submittedAt,
+      message: record.message + '\n\nActive Pin: ' + record.locationContext + '\nSubmitted: ' + record.submittedAt
+    })
+  });
+  var w3Data = await w3Res.json().catch(function () { return {}; });
+  if (!w3Res.ok || w3Data.success === false) {
+    throw new Error(w3Data.message || ('Web3Forms status ' + w3Res.status));
+  }
+  return 'Web3Forms';
+}
+
 function initObfuscatedContactEmail() {
-  const slot = document.getElementById('contactEmailSlot');
+  var slot = document.getElementById('contactEmailSlot');
   if (!slot) return;
-  const u = [99, 111, 100, 101, 115, 112, 108, 97, 116, 97, 112, 112, 115];
-  const d = [103, 109, 97, 105, 108, 46, 99, 111, 109];
-  const r = (codes) => codes.map((c) => String.fromCharCode(c)).join('');
-  const addr = r(u) + String.fromCharCode(64) + r(d);
-  const link = document.createElement('a');
-  link.href = ['m', 'a', 'i', 'l', 't', 'o', ':'].join('') + addr + '?subject=' + encodeURIComponent('AtmosPhotic Feedback');
-  link.className = 'footer-contact-link';
-  link.textContent = 'Contact (Administrator)';
-  slot.appendChild(link);
+
+  var triggerBtn = document.createElement('button');
+  triggerBtn.type = 'button';
+  triggerBtn.className = 'footer-contact-btn';
+  triggerBtn.textContent = 'Contact Administrator';
+  triggerBtn.addEventListener('click', openContactAdminModal);
+  slot.appendChild(triggerBtn);
+
+  var closeBtn = document.getElementById('closeContactModalBtn');
+  var cancelBtn = document.getElementById('cancelContactBtn');
+  var modal = document.getElementById('contactAdminModal');
+  var form = document.getElementById('contactAdminForm');
+
+  if (closeBtn) closeBtn.addEventListener('click', closeContactAdminModal);
+  if (cancelBtn) cancelBtn.addEventListener('click', closeContactAdminModal);
+  if (modal) {
+    modal.addEventListener('click', function (e) {
+      if (e.target && e.target.id === 'contactAdminModal') closeContactAdminModal();
+    });
+  }
+
+  if (form) {
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+
+      var nameEl = document.getElementById('contactSenderName');
+      var emailEl = document.getElementById('contactSenderEmail');
+      var topicEl = document.getElementById('contactTopicSelect');
+      var subjEl = document.getElementById('contactSubjectInput');
+      var msgEl = document.getElementById('contactMessageInput');
+      var feedbackEl = document.getElementById('contactFormFeedback');
+      var submitBtn = document.getElementById('submitContactBtn');
+
+      var nameVal = nameEl ? nameEl.value.trim() : '';
+      var emailVal = emailEl ? emailEl.value.trim() : '';
+      var topicVal = topicEl ? topicEl.value.trim() : 'General';
+      var subjectVal = subjEl ? subjEl.value.trim() : '';
+      var messageVal = msgEl ? msgEl.value.trim() : '';
+
+      if (!nameVal || !subjectVal || !messageVal) {
+        if (feedbackEl) {
+          feedbackEl.textContent = 'Please fill in your name, subject, and message before submitting.';
+          feedbackEl.classList.add('error');
+          feedbackEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      var locSummary = currentLoc
+        ? (currentLoc.name + ' (' + currentLoc.lat.toFixed(4) + ', ' + currentLoc.lng.toFixed(4) + ' - ' + monitoringRadiusMiles + ' mi)')
+        : 'Unknown location';
+
+      var submissionRecord = {
+        id: 'msg-' + Date.now(),
+        submittedAt: new Date().toISOString(),
+        name: nameVal,
+        replyEmail: emailVal,
+        category: topicVal,
+        subject: subjectVal,
+        message: messageVal,
+        locationContext: locSummary
+      };
+
+      try {
+        var existing = JSON.parse(localStorage.getItem(CONTACT_SUBMISSIONS_KEY) || '[]');
+        if (!Array.isArray(existing)) existing = [];
+        existing.unshift(submissionRecord);
+        localStorage.setItem(CONTACT_SUBMISSIONS_KEY, JSON.stringify(existing.slice(0, 25)));
+      } catch (storageErr) {
+        console.warn('Unable to store feedback log locally:', storageErr);
+      }
+
+      var relayProvider = null;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Submitting...';
+      }
+
+      try {
+        relayProvider = await tryBackgroundRelayPost(submissionRecord);
+      } catch (relayErr) {
+        console.warn('Background relay unavailable:', relayErr);
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Submit Feedback';
+        }
+      }
+
+      if (feedbackEl) {
+        feedbackEl.classList.remove('error', 'hidden');
+        var safeName = nameVal.replace(/</g, '&lt;');
+        var statusMsg = relayProvider
+          ? ('Sent directly to Administrator via ' + relayProvider + ' and saved locally.')
+          : 'Feedback recorded in-app.';
+        feedbackEl.innerHTML = '<div><strong>' + statusMsg + '</strong> Thank you, ' + safeName + '!</div>';
+      }
+
+      if (msgEl) msgEl.value = '';
+    });
+  }
 }

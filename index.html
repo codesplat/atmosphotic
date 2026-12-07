@@ -133,9 +133,12 @@
             <h3>Phenomena Predictions</h3>
             <button class="info-icon-btn" data-info-key="phenomenaOverview" title="How phenomena scores & trends are calculated">ℹ️</button>
           </div>
-          <button id="togglePhenomenaScrollBtn" class="scroll-mode-toggle-btn active" title="Toggle independent scrolling pane so you can scrub the 48h slider while watching a specific prediction" aria-pressed="true">
-            <span class="scroll-toggle-icon">⇅</span> <span id="togglePhenomenaScrollLabel">Scroll Pane</span>
-          </button>
+          <div class="phenomena-header-actions">
+            <button id="toggleFavoriteFilterBtn" class="fav-filter-toggle-btn hidden" title="Toggle between watched (👁) phenomena only and all phenomena">👁 Show Tagged</button>
+            <button id="togglePhenomenaScrollBtn" class="scroll-mode-toggle-btn active" title="Toggle independent scrolling pane so you can scrub the 48h slider while watching a specific prediction" aria-pressed="true">
+              <span class="scroll-toggle-icon">⇅</span> <span id="togglePhenomenaScrollLabel">Scroll Pane</span>
+            </button>
+          </div>
         </div>
 
         <div id="phenomenaScrollShell" class="phenomena-scroll-shell independent-scroll-active">
@@ -167,7 +170,6 @@
         </div>
         <div class="fav-header-actions">
           <button id="cacheAllFavoritesBtn" class="fav-cache-all-btn hidden" title="Pre-fetch and lock offline forecast snapshots for all saved favorites">📦 Cache All</button>
-          <button id="toggleFavoriteFilterBtn" class="fav-filter-toggle-btn hidden" title="Toggle between watched (👁) phenomena only and all phenomena">Show Tagged</button>
         </div>
       </div>
       <div id="favoritesList" class="favorites-list">
@@ -204,6 +206,96 @@
           <button id="cancelFavSaveBtn" class="btn-secondary">Cancel</button>
           <button id="confirmFavSaveBtn" class="btn-primary">Save Favorite ❤️</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-App Contact Administrator Modal -->
+  <div id="contactAdminModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="contactModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="contactModalTitle">Contact Administrator</h3>
+        <button id="closeContactModalBtn" class="modal-close-btn" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="subtext" style="margin-bottom: 0.65rem;">Send bug reports, verification notes, or feature feedback directly inside AtmosPhotic.</p>
+        <form id="contactAdminForm" class="contact-admin-form" novalidate>
+          <div class="form-field">
+            <label for="contactSenderName" class="form-label">Your Name</label>
+            <input type="text" id="contactSenderName" class="search-input" placeholder="e.g. Alex Rivera" maxlength="80" required>
+          </div>
+          <div class="form-field">
+            <label for="contactSenderEmail" class="form-label">Reply Email (Optional)</label>
+            <input type="email" id="contactSenderEmail" class="search-input" placeholder="you@example.com" maxlength="120">
+          </div>
+          <div class="form-field">
+            <label for="contactTopicSelect" class="form-label">Category</label>
+            <select id="contactTopicSelect" class="search-input">
+              <option value="Field Verification / Bug Report">Field Verification / Bug Report</option>
+              <option value="Tide & Marine Telemetry">Tide &amp; Marine Telemetry</option>
+              <option value="Phenomena Scoring Feedback">Phenomena Scoring Feedback</option>
+              <option value="Feature Request / General">Feature Request / General</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="contactSubjectInput" class="form-label">Subject</label>
+            <input type="text" id="contactSubjectInput" class="search-input" placeholder="Brief summary of your note" maxlength="120" required>
+          </div>
+          <div class="form-field">
+            <label for="contactMessageInput" class="form-label">Message</label>
+            <textarea id="contactMessageInput" class="search-input contact-textarea" rows="4" placeholder="Include location, date/time, or observed sky/tide conditions..." maxlength="1500" required></textarea>
+          </div>
+          <div id="contactFormFeedback" class="contact-form-feedback hidden" role="status"></div>
+          <div class="modal-actions">
+            <button type="button" id="cancelContactBtn" class="btn-secondary">Cancel</button>
+            <button type="submit" id="submitContactBtn" class="btn-primary">Submit Feedback</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-App Contact Administrator Modal -->
+  <div id="contactAdminModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="contactModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="contactModalTitle">Contact Administrator</h3>
+        <button id="closeContactModalBtn" class="modal-close-btn" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="subtext" style="margin-bottom: 0.65rem;">Send bug reports, verification notes, or feature feedback directly inside AtmosPhotic.</p>
+        <form id="contactAdminForm" class="contact-admin-form" novalidate>
+          <div class="form-field">
+            <label for="contactSenderName" class="form-label">Your Name</label>
+            <input type="text" id="contactSenderName" class="search-input" placeholder="e.g. Alex Rivera" maxlength="80" required>
+          </div>
+          <div class="form-field">
+            <label for="contactSenderEmail" class="form-label">Reply Email (Optional)</label>
+            <input type="email" id="contactSenderEmail" class="search-input" placeholder="you@example.com" maxlength="120">
+          </div>
+          <div class="form-field">
+            <label for="contactTopicSelect" class="form-label">Category</label>
+            <select id="contactTopicSelect" class="search-input">
+              <option value="Field Verification / Bug Report">Field Verification / Bug Report</option>
+              <option value="Tide & Marine Telemetry">Tide &amp; Marine Telemetry</option>
+              <option value="Phenomena Scoring Feedback">Phenomena Scoring Feedback</option>
+              <option value="Feature Request / General">Feature Request / General</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="contactSubjectInput" class="form-label">Subject</label>
+            <input type="text" id="contactSubjectInput" class="search-input" placeholder="Brief summary of your note" maxlength="120" required>
+          </div>
+          <div class="form-field">
+            <label for="contactMessageInput" class="form-label">Message</label>
+            <textarea id="contactMessageInput" class="search-input contact-textarea" rows="4" placeholder="Include location, date/time, or observed sky/tide conditions..." maxlength="1500" required></textarea>
+          </div>
+          <div id="contactFormFeedback" class="contact-form-feedback hidden" role="status"></div>
+          <div class="modal-actions">
+            <button type="button" id="cancelContactBtn" class="btn-secondary">Cancel</button>
+            <button type="submit" id="submitContactBtn" class="btn-primary">Submit Feedback</button>
+          </div>
+        </form>
       </div>
     </div>
   </div>

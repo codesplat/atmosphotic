@@ -2,13 +2,35 @@
 
 ## Rolling Changelog
 
+### Beta v1.0.0 (r10) - December 7, 2026
+- **Unicode Eye Icon on Filter Toggle (`index.html`, `app.js`)**: Added the Unicode eye symbol (`👁` / `\u{1F441}`) to the `Show Tagged / Show All` button label to match the watched-phenomena tag indicator.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r10`.
+
+### Beta v1.0.0 (r9) - December 7, 2026
+- **Phenomena Predictions Header Toggle (`index.html`, `app.js`, `style.css`)**: Moved `#toggleFavoriteFilterBtn` into the **Phenomena Predictions** card header alongside the scroll/list toggle and set its label to toggle between `Show Tagged` and `Show All`.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r9`.
+
+### Beta v1.0.0 (r8) - December 7, 2026
+- **Removed Email Client Button & Wired Web3Forms Relay (`app.js`, `index.html`)**: Removed the "Send via Email App" fallback button and `mailto:` helper from the Contact Administrator confirmation banner, updated the modal subtitle wording, and wired the configured Web3Forms access key into `CONTACT_BACKEND_CONFIG`.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r8`.
+
+### Beta v1.0.0 (r7) - December 7, 2026
+- **Clean Contact Administrator Form Fix (`index.html`, `app.js`)**: Rebuilt the **Contact Administrator** modal form cleanly on top of the working r4 baseline with local submission saving (`atmosphotic_contact_submissions_v1`), optional email client fallback, and safe `tryBackgroundRelayPost()` support when `CONTACT_BACKEND_CONFIG` is configured.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r7`.
+
+### Beta v1.0.0 (r4) - December 7, 2026
+- **Live NOAA CO-OPS Tide Level Predictions (`app.js`)**: Replaced the synthetic tide sine wave with live **NOAA CO-OPS** harmonic tide predictions (`api.tidesandcurrents.noaa.gov`), automatically matching the nearest NOAA water-level station (`MLLW` datum, `lst_ldt` local time) within 45 nautical miles, caching station metadata and hourly tide curves, and falling back to Open-Meteo `sea_level_height_msl` if outside NOAA station coverage.
+- **In-App Contact Administrator Modal Form (`index.html`, `app.js`, `style.css`)**: Replaced the direct `mailto:` link with a **Contact Administrator** trigger in the footer that opens an in-app feedback modal form (Name, Reply Email, Category, Subject, Message) with local submission history/draft saving and optional handoff to the user's email client—without exposing the administrator email address in the DOM or `README.md`.
+- **Per-Favorite Phenomena Watch Tags & Inverted Filter Button Labels (`app.js`, `index.html`)**: Isolated watch tags (`watchedPhenomena`) strictly per favorite location ID/coordinates (including defensive array cloning and auto-migration of legacy shared tags) and inverted the filter toggle labels so **Show All** displays all phenomena when currently filtered to tagged items, while **Show Tagged** filters down to that favorite's watched phenomena.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r4` and permitted `api.tidesandcurrents.noaa.gov` network requests.
+
 ### Beta v1.0.0 (r3) - December 2, 2026
 - **Offline Cache Lock Toggle (`📦 Cache Lock` / `🔒 Cache Locked`)**: Added a header **Cache Lock** toggle button (`#cacheLockToggleBtn`) that freezes the active spot's 48-hour forecast snapshot and tidal water detection state in dedicated device storage (`atmosphotic_locked_forecast_cache_v1`), protecting it from the 20-location LRU eviction limit and skipping background overwrites until unlocked.
 - **Offline Cache Status Badge & Favorite Batch Caching**: Added an **Offline Cache Locked** timestamp badge in the Active Location banner, a `📦` indicator on locked entries in **Your Favorite Locations**, and a **📦 Cache All** button to pre-fetch and lock all saved favorites before heading offline.
 - **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r3`.
 
 ### Beta v1.0.0 (r2) - November 30, 2026
-- **Obfuscated Contact Email Update (`app.js`)**: Updated the character-code obfuscated `mailto:` recipient in `initObfuscatedContactEmail()` to `xxx@xxx.xxx` while preserving the `Contact (Administrator)` link label.
+- **Obfuscated Contact Email Update (`app.js`)**: Updated the character-code obfuscated `mailto:` recipient in `initObfuscatedContactEmail()` to `[REDACTED]` while preserving the `Contact (Administrator)` link label.
 - **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r2`.
 
 ### Beta v1.0.0 - November 29, 2026

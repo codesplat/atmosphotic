@@ -1,4 +1,4 @@
-const CACHE_NAME = 'atmosphotic-beta-v1.0.0-r3';
+const CACHE_NAME = 'atmosphotic-beta-v1.0.0-r10';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -33,7 +33,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const requestUrl = new URL(event.request.url);
 
-  if (requestUrl.hostname.includes('open-meteo.com')) {
+  if (requestUrl.hostname.includes('open-meteo.com') || requestUrl.hostname.includes('tidesandcurrents.noaa.gov')) {
     event.respondWith(
       fetch(event.request).catch(() => new Response('', { status: 503, statusText: 'Offline' }))
     );
