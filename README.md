@@ -2,6 +2,10 @@
 
 ## Rolling Changelog
 
+### Beta v1.0.0 (r11) - December 8, 2026
+- **Interactive User Guide Modal & Download PDF (`index.html`, `app.js`, `style.css`)**: Added a `📖 User Guide` button in the top navigation bar opening a searchable, offline-ready User Guide modal with a `📄 Download PDF` button (`./docs/AtmosPhotic_Beta_User_Guide.pdf`).
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r11` and added `./docs/AtmosPhotic_Beta_User_Guide.pdf` to `ASSETS_TO_CACHE`.
+
 ### Beta v1.0.0 (r10) - December 7, 2026
 - **Unicode Eye Icon on Filter Toggle (`index.html`, `app.js`)**: Added the Unicode eye symbol (`👁` / `\u{1F441}`) to the `Show Tagged / Show All` button label to match the watched-phenomena tag indicator.
 - **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r10`.

@@ -1896,6 +1896,30 @@ function setupEventListeners() {
     versionBtn.addEventListener('click', openReadmeModal);
   }
 
+  const userGuideBtn = document.getElementById('userGuideBtn');
+  if (userGuideBtn) {
+    userGuideBtn.addEventListener('click', openUserGuideModal);
+  }
+
+  const closeUserGuideBtn = document.getElementById('closeUserGuideModalBtn');
+  if (closeUserGuideBtn) {
+    closeUserGuideBtn.addEventListener('click', closeUserGuideModal);
+  }
+
+  const userGuideModal = document.getElementById('userGuideModal');
+  if (userGuideModal) {
+    userGuideModal.addEventListener('click', (e) => {
+      if (e.target.id === 'userGuideModal') closeUserGuideModal();
+    });
+  }
+
+  const userGuideSearchInput = document.getElementById('userGuideSearchInput');
+  if (userGuideSearchInput) {
+    userGuideSearchInput.addEventListener('input', (e) => {
+      filterUserGuideSections(e.target.value);
+    });
+  }
+
   const toggleFavFilterBtn = document.getElementById('toggleFavoriteFilterBtn');
   if (toggleFavFilterBtn) {
     toggleFavFilterBtn.addEventListener('click', () => {
@@ -2597,6 +2621,31 @@ async function openReadmeModal() {
   } catch (err) {
     openInfoModal('AtmosPhotic Beta v1.0.0', '<p>Unable to load README.md while offline. Reconnect to view the full rolling changelog.</p>');
   }
+}
+
+function openUserGuideModal() {
+  const modal = document.getElementById('userGuideModal');
+  const searchInput = document.getElementById('userGuideSearchInput');
+  if (!modal) return;
+  if (searchInput) {
+    searchInput.value = '';
+    filterUserGuideSections('');
+  }
+  modal.classList.remove('hidden');
+}
+
+function closeUserGuideModal() {
+  const modal = document.getElementById('userGuideModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function filterUserGuideSections(query) {
+  const q = String(query || '').trim().toLowerCase();
+  const sections = document.querySelectorAll('#userGuideModalBody .guide-section');
+  sections.forEach((sec) => {
+    const text = (sec.textContent + ' ' + (sec.dataset.guideTopic || '')).toLowerCase();
+    sec.classList.toggle('hidden', Boolean(q) && !text.includes(q));
+  });
 }
 
 function openContactAdminModal() {

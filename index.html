@@ -41,7 +41,8 @@
             <span id="cacheLockLabel">Cache Lock</span>
           </button>
           <button id="favoriteToggleBtn" class="fav-toggle-btn" title="Save or Remove Favorite">❤️</button>
-          <button id="globalHelpBtn" class="help-toggle-btn" title="App Guide & Documentation">ℹ️</button>
+          <button id="userGuideBtn" class="guide-toggle-btn" title="Open Interactive User Guide & Download PDF">📖 User Guide</button>
+          <button id="globalHelpBtn" class="help-toggle-btn" title="Quick Field Reference">ℹ️</button>
         </div>
       </div>
     </div>
@@ -255,47 +256,85 @@
     </div>
   </div>
 
-  <!-- In-App Contact Administrator Modal -->
-  <div id="contactAdminModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="contactModalTitle">
-    <div class="modal-card">
+  <!-- Interactive User Guide Modal -->
+  <div id="userGuideModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="userGuideModalTitle">
+    <div class="modal-card user-guide-modal-card">
       <div class="modal-header">
-        <h3 id="contactModalTitle">Contact Administrator</h3>
-        <button id="closeContactModalBtn" class="modal-close-btn" aria-label="Close modal">&times;</button>
+        <div>
+          <h3 id="userGuideModalTitle">AtmosPhotic Beta User Guide</h3>
+          <p class="subtext" style="margin: 0.15rem 0 0;">Field quick-reference &amp; feature walkthrough (Beta v1.0.0)</p>
+        </div>
+        <div class="user-guide-header-actions">
+          <a id="downloadUserGuidePdfBtn"
+             href="./docs/AtmosPhotic_Beta_User_Guide.pdf"
+             download="AtmosPhotic_Beta_User_Guide.pdf"
+             target="_blank"
+             rel="noopener"
+             class="btn-primary user-guide-pdf-btn"
+             title="Download or open the printable PDF User Guide">
+            📄 Download PDF
+          </a>
+          <button id="closeUserGuideModalBtn" class="modal-close-btn" aria-label="Close User Guide">&times;</button>
+        </div>
       </div>
-      <div class="modal-body">
-        <p class="subtext" style="margin-bottom: 0.65rem;">Send bug reports, verification notes, or feature feedback directly inside AtmosPhotic.</p>
-        <form id="contactAdminForm" class="contact-admin-form" novalidate>
-          <div class="form-field">
-            <label for="contactSenderName" class="form-label">Your Name</label>
-            <input type="text" id="contactSenderName" class="search-input" placeholder="e.g. Alex Rivera" maxlength="80" required>
-          </div>
-          <div class="form-field">
-            <label for="contactSenderEmail" class="form-label">Reply Email (Optional)</label>
-            <input type="email" id="contactSenderEmail" class="search-input" placeholder="you@example.com" maxlength="120">
-          </div>
-          <div class="form-field">
-            <label for="contactTopicSelect" class="form-label">Category</label>
-            <select id="contactTopicSelect" class="search-input">
-              <option value="Field Verification / Bug Report">Field Verification / Bug Report</option>
-              <option value="Tide & Marine Telemetry">Tide &amp; Marine Telemetry</option>
-              <option value="Phenomena Scoring Feedback">Phenomena Scoring Feedback</option>
-              <option value="Feature Request / General">Feature Request / General</option>
-            </select>
-          </div>
-          <div class="form-field">
-            <label for="contactSubjectInput" class="form-label">Subject</label>
-            <input type="text" id="contactSubjectInput" class="search-input" placeholder="Brief summary of your note" maxlength="120" required>
-          </div>
-          <div class="form-field">
-            <label for="contactMessageInput" class="form-label">Message</label>
-            <textarea id="contactMessageInput" class="search-input contact-textarea" rows="4" placeholder="Include location, date/time, or observed sky/tide conditions..." maxlength="1500" required></textarea>
-          </div>
-          <div id="contactFormFeedback" class="contact-form-feedback hidden" role="status"></div>
-          <div class="modal-actions">
-            <button type="button" id="cancelContactBtn" class="btn-secondary">Cancel</button>
-            <button type="submit" id="submitContactBtn" class="btn-primary">Submit Feedback</button>
-          </div>
-        </form>
+
+      <div class="user-guide-search-bar">
+        <label for="userGuideSearchInput" class="sr-only">Filter User Guide</label>
+        <input type="search" id="userGuideSearchInput" class="search-input" placeholder="Search guide topics (e.g., tide, slider, cache lock, tags)...">
+      </div>
+
+      <div id="userGuideModalBody" class="modal-body user-guide-body">
+        <section class="guide-section" data-guide-topic="getting started location map spatial view radius">
+          <h4>1. Getting Started &amp; Setting Your Location</h4>
+          <ul>
+            <li><strong>Search Any Spot:</strong> Type a beach, park, overlook, city, or coordinates into the top search bar and select a match.</li>
+            <li><strong>Tap the Interactive Map:</strong> Tap anywhere on the map to drop a custom pin. Use the map's locate control to jump to your current GPS position.</li>
+            <li><strong>Adjust Spatial View Radius:</strong> Drag the <strong>Spatial View</strong> slider to expand or narrow the coastal/ocean search radius around your pin.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section" data-guide-topic="48-hour forecast timeline slider lock solar phase">
+          <h4>2. Scanning the 48-Hour Forecast Timeline</h4>
+          <ul>
+            <li><strong>Scrub Forward in Time:</strong> Drag the <strong>48-Hour Horizon</strong> slider to inspect sky and ocean predictions hour by hour over the next two days.</li>
+            <li><strong>Solar Phase Badge:</strong> Watch the phase indicator update automatically between <em>Golden Hour</em>, <em>Blue Hour</em>, <em>Twilight</em>, <em>Daylight</em>, and <em>Night</em>.</li>
+            <li><strong>Lock While Scrolling:</strong> Tap the slider lock icon (<code>🔓</code> / <code>🔒</code>) to prevent accidental timeline shifts while scrolling on a phone.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section" data-guide-topic="phenomena predictions scores trends warnings eye show tagged show all">
+          <h4>3. Reading Phenomena Predictions &amp; Watch Tags</h4>
+          <ul>
+            <li><strong>Opportunity Scores (0–100%):</strong> Highlighted cards (<strong>60%+</strong>) signal strong conditions. Color tiers indicate <strong>Teal</strong> (75–100%), <strong>Amber</strong> (50–74%), and <strong>Slate</strong> (0–49%).</li>
+            <li><strong>Trend Arrows &amp; Warnings:</strong> Arrows (<code>↑</code>, <code>↓</code>, <code>→</code>) show whether conditions are building or fading; amber <strong>ℹ️</strong> icons highlight local cautions.</li>
+            <li><strong>Filter by Watch Tags:</strong> On any saved favorite location, tap the <strong>👁</strong> button on the phenomena you care about, then use <strong>👁 Show Tagged / 👁 Show All</strong> in the <strong>Phenomena Predictions</strong> header to focus your list.</li>
+            <li><strong>Pane Layout Toggle:</strong> Use <strong>Scroll Pane / Full List</strong> in the card header to keep predictions pinned while scrubbing the timeline or expand the full list.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section" data-guide-topic="live feed atmospheric ocean metrics tide level swell wave">
+          <h4>4. Atmospheric &amp; Ocean Metrics (Live Feed)</h4>
+          <ul>
+            <li><strong>Sky &amp; Moisture:</strong> Check <strong>Air Temp</strong>, <strong>Dew Point</strong>, <strong>Dew Pt Spread</strong> (narrow spreads favor fog/mist), <strong>Humidity</strong>, layered clouds (High/Mid/Low), <strong>Visibility</strong>, and wind/gusts.</li>
+            <li><strong>Sun, Moon &amp; Tides:</strong> Review exact sunrise/sunset, moonrise/moonset, lunar illumination, <strong>Swell / Wave</strong> height, and <strong>Tide Level</strong> with rising/falling arrows (<code>↑</code> / <code>↓</code> / <code>→</code>) when tidal water falls within your radius.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section" data-guide-topic="favorites offline cache lock cache all">
+          <h4>5. Saving Favorites &amp; Offline Field Use</h4>
+          <ul>
+            <li><strong>Save &amp; Rename Favorites:</strong> Tap <strong>❤️</strong> in the header to save and name custom pins; manage or jump between spots in <strong>Your Favorite Locations</strong>.</li>
+            <li><strong>Cache Lock &amp; 📦 Cache All:</strong> Tap <strong>📦 Cache Lock</strong> before heading out of cell range to freeze the active forecast offline, or tap <strong>📦 Cache All</strong> to store snapshots for all saved favorites at once.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section" data-guide-topic="concise verbose contact administrator feedback bug report">
+          <h4>6. Display Modes &amp; Contact Administrator</h4>
+          <ul>
+            <li><strong>Concise vs. Verbose:</strong> Switch between a compact field layout (<strong>Concise</strong>) and expanded descriptions (<strong>Verbose</strong>) in the top bar.</li>
+            <li><strong>Contact Administrator:</strong> Scroll to the footer and tap <strong>Contact Administrator</strong> to send bug reports, field verification notes, or feature requests directly from the app.</li>
+          </ul>
+        </section>
       </div>
     </div>
   </div>
