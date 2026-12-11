@@ -1,6 +1,22 @@
 # AtmosPhotic - Landscape & Seascape Photography Opportunity Predictor
 
 ## Rolling Changelog
+### Beta v1.0.0 (r15) - December 10, 2026
+- **Updated sw.js = 'atmosphotic-beta-v1.0.0-r15'
+
+### Beta v1.0.0 (r14) - December 10, 2026
+- **Local PWA Icon Paths (`manifest.json`)**: Replaced external placeholder icon URLs with local `./icons/icon-192.png` and `./icons/icon-512.png` entries (including `maskable` support on the 512x512 icon) so install icons work offline without third-party dependencies.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r14` and pre-cached `./icons/icon-192.png` and `./icons/icon-512.png`.
+
+### Beta v1.0.0 (r13) - December 10, 2026
+- **Resilient Startup Isolation (`app.js`)**: Wrapped startup initialization routines in `safeInitStep()` guards so an issue in one step cannot prevent event listeners or UI controls from wiring up.
+- **Tablet & Mid-Width Breakpoint (`style.css`)**: Added responsive tuning for `481px`–`899px` viewports so layout transitions smoothly between phones and wide desktop/4K displays.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r13`.
+
+### Beta v1.0.0 (r12) - December 10, 2026
+- **Spatial View Map Proportions (`style.css`, `app.js`)**: Replaced fixed narrow map height with fluid responsive sizing (`clamp(280px, 46vw, 520px)` and `clamp(360px, 38vw, 520px)` on wider screens) and added `map.invalidateSize()` on viewport resize.
+- **Button Sizing & Touch/Click Targets (`style.css`)**: Increased button heights, padding, and icon button dimensions across header controls, radius presets, locate button, and action buttons for clearer visibility and easier clicking/tapping.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r12`.
 
 ### Beta v1.0.0 (r11) - December 8, 2026
 - **Interactive User Guide Modal & Download PDF (`index.html`, `app.js`, `style.css`)**: Added a `📖 User Guide` button in the top navigation bar opening a searchable, offline-ready User Guide modal with a `📄 Download PDF` button (`./docs/AtmosPhotic_Beta_User_Guide.pdf`).

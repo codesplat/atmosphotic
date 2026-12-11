@@ -274,18 +274,26 @@ const METRIC_DEFINITIONS = {
   }
 };
 
+function safeInitStep(stepName, fn) {
+  try {
+    fn();
+  } catch (err) {
+    console.warn(`[AtmosPhotic] Init step "${stepName}" encountered an issue:`, err);
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
-  applyInfoMode(infoMode);
-  applyPhenomenaScrollMode(independentPhenomenaScroll);
-  applyHorizonSliderLock(horizonSliderLocked);
-  updateRadiusPresetUI(monitoringRadiusMiles);
-  setupUniversalSearch();
-  setupFavorites();
-  setupEventListeners();
-  setupForegroundRevalidation();
-  initObfuscatedContactEmail();
-  resolveInitialLocation();
-  registerServiceWorker();
+  safeInitStep('applyInfoMode', () => applyInfoMode(infoMode));
+  safeInitStep('applyPhenomenaScrollMode', () => applyPhenomenaScrollMode(independentPhenomenaScroll));
+  safeInitStep('applyHorizonSliderLock', () => applyHorizonSliderLock(horizonSliderLocked));
+  safeInitStep('updateRadiusPresetUI', () => updateRadiusPresetUI(monitoringRadiusMiles));
+  safeInitStep('setupUniversalSearch', setupUniversalSearch);
+  safeInitStep('setupFavorites', setupFavorites);
+  safeInitStep('setupEventListeners', setupEventListeners);
+  safeInitStep('setupForegroundRevalidation', setupForegroundRevalidation);
+  safeInitStep('initObfuscatedContactEmail', initObfuscatedContactEmail);
+  safeInitStep('resolveInitialLocation', resolveInitialLocation);
+  safeInitStep('registerServiceWorker', registerServiceWorker);
 });
 
 /**
@@ -981,6 +989,12 @@ function initMap(initialCenterLoc) {
 
     document.getElementById('locationSearchInput').value = '';
     loadWeatherDataForLocation(customPinLoc, true);
+  });
+
+  window.addEventListener('resize', () => {
+    if (map) {
+      map.invalidateSize();
+    }
   });
 }
 

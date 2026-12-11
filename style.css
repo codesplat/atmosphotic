@@ -174,11 +174,15 @@ body.streamlined-mode .verbose-only-text {
   background: transparent;
   border: none;
   color: var(--text-secondary);
-  padding: 0.35rem 0.75rem;
-  font-size: 0.8rem;
+  min-height: 36px;
+  padding: 0.42rem 0.85rem;
+  font-size: 0.86rem;
   font-weight: 600;
   border-radius: 6px;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .mode-btn.active {
@@ -197,14 +201,16 @@ body.streamlined-mode .verbose-only-text {
   background: var(--bg-card-elevated);
   border: 1px solid var(--border-subtle);
   color: var(--text-primary);
-  width: 34px;
-  height: 34px;
+  min-width: 38px;
+  width: 38px;
+  height: 38px;
   border-radius: var(--radius-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 0.95rem;
+  font-size: 1rem;
+  flex-shrink: 0;
 }
 
 .fav-toggle-btn.active {
@@ -341,11 +347,15 @@ body.streamlined-mode .verbose-only-text {
   background: var(--bg-card-elevated);
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
-  padding: 0.28rem 0.55rem;
-  font-size: 0.78rem;
+  min-height: 36px;
+  padding: 0.36rem 0.75rem;
+  font-size: 0.85rem;
   font-weight: 600;
   border-radius: 6px;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .radius-btn.active {
@@ -359,14 +369,16 @@ body.streamlined-mode .verbose-only-text {
   background: var(--bg-card-elevated);
   border: 1px solid var(--border-subtle);
   color: var(--accent-teal);
-  width: 28px;
-  height: 28px;
+  min-width: 36px;
+  width: 36px;
+  height: 36px;
   border-radius: 6px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   margin-left: 0.15rem;
+  flex-shrink: 0;
 }
 
 .map-locate-btn:hover {
@@ -379,9 +391,11 @@ body.streamlined-mode .verbose-only-text {
   background: rgba(0, 245, 212, 0.22);
 }
 
+/* Balanced map height & proportions across mobile, laptop, and high-DPI/4K monitors */
 .map-viewport {
   width: 100%;
-  height: 260px;
+  height: clamp(280px, 46vw, 520px);
+  min-height: 280px;
   border-radius: var(--radius-sm);
   overflow: hidden;
   border: 1px solid var(--border-subtle);
@@ -1021,7 +1035,8 @@ body.streamlined-mode .verbose-only-text {
   }
 
   .map-viewport {
-    height: 195px;
+    height: clamp(220px, 58vw, 300px);
+    min-height: 220px;
   }
 
   .prediction-focus-workspace.sticky-horizon-active .sticky-horizon-card {
@@ -1148,14 +1163,15 @@ body.streamlined-mode .verbose-only-text {
 .cache-lock-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  height: 34px;
-  padding: 0 0.6rem;
+  gap: 0.35rem;
+  min-height: 38px;
+  height: 38px;
+  padding: 0 0.75rem;
   border-radius: var(--radius-sm);
   background: var(--bg-card-elevated);
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
-  font-size: 0.76rem;
+  font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -1292,14 +1308,15 @@ body.streamlined-mode .verbose-only-text {
   background: var(--bg-card-elevated);
   border: 1px solid var(--border-subtle);
   color: var(--text-primary);
-  height: 34px;
-  padding: 0 0.6rem;
+  min-height: 38px;
+  height: 38px;
+  padding: 0 0.75rem;
   border-radius: var(--radius-sm);
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.35rem;
   cursor: pointer;
-  font-size: 0.78rem;
+  font-size: 0.85rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1346,4 +1363,29 @@ body.streamlined-mode .verbose-only-text {
   border-bottom: none;
   margin-bottom: 0;
   padding-bottom: 0;
+}
+
+/* Beta v1.0.0 (r12): Spatial View map proportions & comfortable button sizing */
+@media screen and (min-width: 900px) {
+  .map-viewport {
+    height: clamp(360px, 38vw, 520px);
+  }
+}
+
+button,
+.btn-primary,
+.btn-secondary {
+  min-height: 36px;
+}
+
+/* Beta v1.0.0 (r13): Tablet & mid-width breakpoint + resilient startup isolation */
+@media screen and (min-width: 481px) and (max-width: 899px) {
+  .main-container {
+    padding: 0.75rem 0.9rem 1.75rem;
+    gap: 0.75rem;
+  }
+
+  .map-viewport {
+    height: clamp(290px, 44vw, 390px);
+  }
 }

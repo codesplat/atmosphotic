@@ -1,4 +1,4 @@
-const CACHE_NAME = 'atmosphotic-beta-v1.0.0-r11';
+const CACHE_NAME = 'atmosphotic-beta-v1.0.0-r15';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -7,6 +7,8 @@ const ASSETS_TO_CACHE = [
   './manifest.json',
   './README.md',
   './docs/AtmosPhotic_Beta_User_Guide.pdf',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
 ];
