@@ -1,8 +1,27 @@
 # AtmosPhotic - Landscape & Seascape Photography Opportunity Predictor
 
 ## Rolling Changelog
-### Beta v1.0.0 (r15) - December 10, 2026
-- **Updated sw.js = 'atmosphotic-beta-v1.0.0-r15'
+
+### Beta v1.0.0 (r20) - December 20, 2026
+- **48-Hour Horizon Info Modal Update (`app.js`)**: Updated the `predictionHorizon` `(i)` info guide to document the discrete dot-with-halo thumb, dynamic 10-minute exact-solar color rail (`Dawn/Dusk Blue Hour`, `Sunrise Window`, `Daytime`, `Sunset Window`, `Night`), and vertical orange exact sunrise/sunset event tick markers.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r20`.
+
+### Beta v1.0.0 (r19) - December 20, 2026
+- **Exact-Minute Solar Rail (Fix 2) (`app.js`)**: Rebuilt `renderSolarTimelineTrack()` to sample every 10 minutes across the 48-hour horizon using exact sunrise/sunset timestamps instead of hourly buckets. Guarantees crisp, accurately placed **Dawn Blue Hour** (`#3b82f6`), **Sunrise Window** (`#f59e0b`), **Daytime** (`#5b7ea1`), **Sunset Window** (`#ea580c`), **Dusk Blue Hour** (`#3b82f6`), and **Night** (`#0f172a`) bands plus exact sunrise/sunset tick markers.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r19`.
+
+### Beta v1.0.0 (r18) - December 20, 2026
+- **Blue Hour & Twilight Track Fix (`app.js`, `style.css`)**: Mapped `phaseTone === 'twilight'` and `Dawn Blue Hour` / `Dusk Blue Hour` labels explicitly in `renderSolarTimelineTrack()` to distinct cobalt/indigo bands (`#3b82f6` / `#4f46e5`), switched the gradient to crisp stepped hourly bands so 1-hour blue-hour slots stay visible, increased `.slider-track-rail` height from `8px` to `11px`, and tightened the thumb halo.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r18`.
+
+### Beta v1.0.0 (r17) - December 20, 2026
+- **Cross-Browser Solar Horizon Slider (`index.html`, `style.css`, `app.js`)**: Replaced the default filled range track with a non-interactive CSS `linear-gradient` solar phase rail behind a transparent-track `<input type="range">`, added a discrete dot-with-ring/halo thumb (WebKit/Chromium/Safari & Firefox), and rendered sunrise/sunset tick markers anchored to the active 48-hour forecast.
+- **Time Readout Update (`style.css`)**: Applied `font-size: 1.25rem` to `.time-readout`.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r17`.
+
+### Beta v1.0.0 (r16) - December 19, 2026
+- **US / Metric Unit System Toggle (`index.html`, `style.css`, `app.js`)**: Added a `US` / `Metric` segmented toggle to the header controls backed by `localStorage` (`atmosphotic_unit_system`). Converts **Spatial View** radius presets & area labels, **Wind Speed / Gusts**, **Visibility**, **Swell / Wave**, and **Tide Level** while preserving dual `°F (°C)` / `°C (°F)` readouts on **Air Temp**, **Dew Point**, and **Dew Pt Spread**.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r16`.
 
 ### Beta v1.0.0 (r14) - December 10, 2026
 - **Local PWA Icon Paths (`manifest.json`)**: Replaced external placeholder icon URLs with local `./icons/icon-192.png` and `./icons/icon-512.png` entries (including `maskable` support on the 512x512 icon) so install icons work offline without third-party dependencies.

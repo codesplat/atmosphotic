@@ -1,4 +1,4 @@
-const CACHE_NAME = 'atmosphotic-beta-v1.0.0-r15';
+const CACHE_NAME = 'atmosphotic-beta-v1.0.0-r20';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

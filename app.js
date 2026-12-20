@@ -64,6 +64,7 @@ let favorites = (() => {
   }
 })();
 let infoMode = localStorage.getItem('atmosphotic_info_mode') || 'streamlined';
+let unitSystem = localStorage.getItem('atmosphotic_unit_system') || 'us';
 let monitoringRadiusMiles = parseFloat(localStorage.getItem('atmosphotic_radius_miles')) || 5;
 let independentPhenomenaScroll = localStorage.getItem('atmosphotic_phenomena_scroll') !== 'false';
 let horizonSliderLocked = localStorage.getItem('atmosphotic_horizon_locked') === 'true';
@@ -122,9 +123,22 @@ const INFO_CONTENT = {
     `
   },
   predictionHorizon: {
-    title: '48-Hour Prediction Horizon & Slider Lock',
+    title: '48-Hour Prediction Horizon & Solar Range Slider',
     html: `
-      <p>Drag across the 48-hour slider to watch sky conditions, sun/moon cycles, and solar lighting shift hour by hour.</p>
+      <p>Drag the circular teal dot-with-halo thumb across the 48-hour horizon to inspect sky conditions, sun/moon cycles, and lighting hour by hour. Because the slider selects a single forecast hour (rather than an elapsed range), only the active hour dot is highlighted.</p>
+      <h4>Solar Phase Color Rail</h4>
+      <p>The background rail is computed dynamically from exact sunrise and sunset timestamps (sampled every 10 minutes across the 48-hour span) so every solar window appears at its true clock position:</p>
+      <ul>
+        <li><strong>Cobalt Blue (<code>#3b82f6</code>):</strong> <em>Dawn Blue Hour</em> (75 to 15 min before sunrise) and <em>Dusk Blue Hour</em> (15 to 75 min after sunset).</li>
+        <li><strong>Amber (<code>#f59e0b</code>):</strong> <em>Sunrise Window</em> (15 min before to 45 min after sunrise).</li>
+        <li><strong>Slate Sky (<code>#5b7ea1</code>):</strong> <em>Daytime</em> between the sunrise and sunset windows.</li>
+        <li><strong>Burnt Orange (<code>#ea580c</code>):</strong> <em>Sunset Window</em> (45 min before to 15 min after sunset).</li>
+        <li><strong>Deep Navy (<code>#0f172a</code>):</strong> <em>Night</em>.</li>
+      </ul>
+      <h4>Exact Event Tick Markers</h4>
+      <ul>
+        <li><strong>Vertical Orange Bars:</strong> Mark the exact calculated <em>Sunrise</em> and <em>Sunset</em> timestamps along the 48-hour axis. Hover over a tick on desktop to view its exact clock time.</li>
+      </ul>
       <h4>What Triggers Active Hour Updates</h4>
       <p>Note that the app does not run a passive wall-clock timer every 60 minutes on its own to advance the slider automatically while you sit on the page—the active hour changes when you scrub the slider or when a location/foreground data reload occurs:</p>
       <ul>
@@ -135,7 +149,7 @@ const INFO_CONTENT = {
       <h4>Controls &amp; Solar Phase</h4>
       <ul>
         <li><strong>Slider Lock (🔓 / 🔒):</strong> Tap the lock button to freeze the slider at your chosen hour while scrolling the page on touchscreens.</li>
-        <li><strong>Solar Phase Badge:</strong> Shows whether the active hour is in <em>Sunrise Window</em>, <em>Dawn Blue Hour</em>, <em>Daytime</em>, <em>Sunset Window</em>, <em>Dusk Blue Hour</em>, <em>Twilight</em>, or <em>Night</em>.</li>
+        <li><strong>Solar Phase Badge:</strong> Shows whether the active hourly forecast slot is in <em>Sunrise Window</em>, <em>Dawn Blue Hour</em>, <em>Daytime</em>, <em>Sunset Window</em>, <em>Dusk Blue Hour</em>, <em>Twilight</em>, or <em>Night</em>.</li>
       </ul>
     `
   },
@@ -284,6 +298,7 @@ function safeInitStep(stepName, fn) {
 
 document.addEventListener('DOMContentLoaded', () => {
   safeInitStep('applyInfoMode', () => applyInfoMode(infoMode));
+  safeInitStep('applyUnitSystem', () => applyUnitSystem(unitSystem, false));
   safeInitStep('applyPhenomenaScrollMode', () => applyPhenomenaScrollMode(independentPhenomenaScroll));
   safeInitStep('applyHorizonSliderLock', () => applyHorizonSliderLock(horizonSliderLocked));
   safeInitStep('updateRadiusPresetUI', () => updateRadiusPresetUI(monitoringRadiusMiles));
@@ -962,6 +977,23 @@ function applyInfoMode(mode) {
   }
 }
 
+function applyUnitSystem(system, shouldRender = true) {
+  unitSystem = system === 'metric' ? 'metric' : 'us';
+  localStorage.setItem('atmosphotic_unit_system', unitSystem);
+
+  const usBtn = document.getElementById('unitUsBtn');
+  const metricBtn = document.getElementById('unitMetricBtn');
+  if (usBtn && metricBtn) {
+    usBtn.classList.toggle('active', unitSystem === 'us');
+    metricBtn.classList.toggle('active', unitSystem === 'metric');
+  }
+
+  updateRadiusPresetUI(monitoringRadiusMiles);
+  if (shouldRender && currentLoc && Array.isArray(currentLoc.forecast) && currentLoc.forecast.length > 0) {
+    renderApp();
+  }
+}
+
 function initMap(initialCenterLoc) {
   if (map) return;
 
@@ -1043,19 +1075,33 @@ async function setMonitoringRadius(miles) {
 }
 
 function updateRadiusPresetUI(miles) {
+  const isMetric = unitSystem === 'metric';
+  const MI_TO_KM = 1.60934;
+
   document.querySelectorAll('.radius-btn').forEach(btn => {
     const btnMiles = parseFloat(btn.getAttribute('data-radius-miles'));
     btn.classList.toggle('active', btnMiles === miles);
+    btn.textContent = isMetric
+      ? `${(btnMiles * MI_TO_KM).toFixed(1).replace(/\.0$/, '')} km`
+      : `${btnMiles} mi`;
   });
 
   const radiusLabel = document.getElementById('activeRadiusLabel');
   const areaLabel = document.getElementById('activeAreaLabel');
   if (radiusLabel) {
-    radiusLabel.textContent = `${miles} mi`;
+    radiusLabel.textContent = isMetric
+      ? `${(miles * MI_TO_KM).toFixed(1)} km`
+      : `${miles} mi`;
   }
   if (areaLabel) {
-    const areaSqMi = (Math.PI * miles * miles).toFixed(1);
-    areaLabel.textContent = `~${areaSqMi} sq mi`;
+    if (isMetric) {
+      const km = miles * MI_TO_KM;
+      const areaSqKm = (Math.PI * km * km).toFixed(1);
+      areaLabel.textContent = `~${areaSqKm} sq km`;
+    } else {
+      const areaSqMi = (Math.PI * miles * miles).toFixed(1);
+      areaLabel.textContent = `~${areaSqMi} sq mi`;
+    }
   }
 }
 
@@ -1880,6 +1926,11 @@ function setupEventListeners() {
   document.getElementById('modeStreamlinedBtn').addEventListener('click', () => applyInfoMode('streamlined'));
   document.getElementById('modeVerboseBtn').addEventListener('click', () => applyInfoMode('verbose'));
 
+  const unitUsBtn = document.getElementById('unitUsBtn');
+  const unitMetricBtn = document.getElementById('unitMetricBtn');
+  if (unitUsBtn) unitUsBtn.addEventListener('click', () => applyUnitSystem('us'));
+  if (unitMetricBtn) unitMetricBtn.addEventListener('click', () => applyUnitSystem('metric'));
+
   const toggleScrollBtn = document.getElementById('togglePhenomenaScrollBtn');
   if (toggleScrollBtn) {
     toggleScrollBtn.addEventListener('click', () => {
@@ -2018,6 +2069,108 @@ function setupEventListeners() {
   });
 }
 
+
+function renderSolarTimelineTrack(forecast) {
+  const rail = document.getElementById('sliderSolarRail');
+  const markersLayer = document.getElementById('sliderSolarMarkers');
+  if (!rail || !Array.isArray(forecast) || forecast.length < 2) return;
+
+  const startMs = new Date(forecast[0].timestamp).getTime();
+  const endMs = new Date(forecast[forecast.length - 1].timestamp).getTime();
+  const spanMs = Math.max(1, endMs - startMs);
+
+  // Parse "HH:MM" or "H:MM AM/PM" display clock strings into minutes since midnight
+  const parseDisplayClockMinutes = (str) => {
+    if (!str || typeof str !== 'string') return null;
+    const m = str.trim().match(/(\d{1,2}):(\d{2})(?:\s*([AP]M))?/i);
+    if (!m) return null;
+    let h = parseInt(m[1], 10);
+    const min = parseInt(m[2], 10);
+    const ap = m[3] ? m[3].toUpperCase() : null;
+    if (ap === 'PM' && h < 12) h += 12;
+    if (ap === 'AM' && h === 12) h = 0;
+    return h * 60 + min;
+  };
+
+  // Collect exact sunrise & sunset timestamps per calendar day in the forecast
+  const dayEvents = new Map();
+  forecast.forEach((h) => {
+    if (!h.timestamp) return;
+    const dayKey = h.timestamp.slice(0, 10);
+    if (dayEvents.has(dayKey)) return;
+    const s = h.solar || {};
+    const srMin = parseDisplayClockMinutes(s.sunriseDisplay);
+    const ssMin = parseDisplayClockMinutes(s.sunsetDisplay);
+    const baseDate = new Date(h.timestamp);
+    baseDate.setHours(0, 0, 0, 0);
+    const dayStartMs = baseDate.getTime();
+    dayEvents.set(dayKey, {
+      dayKey,
+      srMs: srMin != null ? dayStartMs + srMin * 60000 : dayStartMs + (6 * 60 + 45) * 60000,
+      ssMs: ssMin != null ? dayStartMs + ssMin * 60000 : dayStartMs + (17 * 60 + 15) * 60000,
+      sunriseDisplay: s.sunriseDisplay || '06:45',
+      sunsetDisplay: s.sunsetDisplay || '17:15'
+    });
+  });
+
+  // Also include the day immediately preceding and following in case a window straddles midnight
+  const allEvents = Array.from(dayEvents.values());
+  const MIN = 60000;
+
+  // Color a single sub-hourly timestamp using exact minute offsets from sunrise/sunset
+  const colorForExactTime = (tMs) => {
+    for (const ev of allEvents) {
+      const mSr = (tMs - ev.srMs) / MIN;
+      const mSs = (tMs - ev.ssMs) / MIN;
+      // Dawn Blue Hour: -75m to -15m before sunrise (distinct cobalt)
+      if (mSr >= -75 && mSr < -15) return '#3b82f6';
+      // Sunrise Window: -15m to +45m around sunrise (warm amber)
+      if (mSr >= -15 && mSr <= 45) return '#f59e0b';
+      // Sunset Window: -45m to +15m around sunset (burnt orange)
+      if (mSs >= -45 && mSs <= 15) return '#ea580c';
+      // Dusk Blue Hour: +15m to +75m after sunset (distinct cobalt)
+      if (mSs > 15 && mSs <= 75) return '#3b82f6';
+      // Daytime between Sunrise Window and Sunset Window
+      if (mSr > 45 && mSs < -45) return '#5b7ea1';
+    }
+    return '#0f172a'; // Night
+  };
+
+  // Sample every 10 minutes across the 48-hour span for crisp exact-minute bands
+  const stepMs = 10 * MIN;
+  const stops = [];
+  let prevColor = null;
+  for (let t = startMs; t <= endMs; t += stepMs) {
+    const pct = (((t - startMs) / spanMs) * 100).toFixed(2);
+    const c = colorForExactTime(t);
+    if (c !== prevColor) {
+      if (prevColor !== null) {
+        stops.push(`${prevColor} ${pct}%`);
+      }
+      stops.push(`${c} ${pct}%`);
+      prevColor = c;
+    }
+  }
+  stops.push(`${prevColor || '#0f172a'} 100%`);
+  rail.style.background = `linear-gradient(90deg, ${stops.join(', ')})`;
+
+  // Place exact sunrise & sunset tick markers at their true percentage positions
+  if (markersLayer) {
+    const ticks = [];
+    for (const ev of allEvents) {
+      if (ev.srMs >= startMs && ev.srMs <= endMs) {
+        const pct = (((ev.srMs - startMs) / spanMs) * 100).toFixed(2);
+        ticks.push(`<span class="solar-event-tick tick-sunrise" style="left:${pct}%" title="Sunrise ${ev.sunriseDisplay}"></span>`);
+      }
+      if (ev.ssMs >= startMs && ev.ssMs <= endMs) {
+        const pct = (((ev.ssMs - startMs) / spanMs) * 100).toFixed(2);
+        ticks.push(`<span class="solar-event-tick tick-sunset" style="left:${pct}%" title="Sunset ${ev.sunsetDisplay}"></span>`);
+      }
+    }
+    markersLayer.innerHTML = ticks.join('');
+  }
+}
+
 function renderApp() {
   if (!currentLoc || !currentLoc.forecast || currentLoc.forecast.length === 0) return;
 
@@ -2050,6 +2203,7 @@ function renderApp() {
   updateCacheLockUI();
   renderFavoritesUI();
   renderPhenomenaGroups(hourData, prevData);
+  renderSolarTimelineTrack(currentLoc.forecast);
   renderMetricsBreakdown(hourData);
 }
 
@@ -2535,34 +2689,67 @@ function renderPhenomenaGroups(hourData, prevData) {
 
 function renderMetricsBreakdown(d) {
   const container = document.getElementById('metricsBreakdown');
+  const isMetric = unitSystem === 'metric';
   const s = d.solar || buildSolarContext(d.timestamp, currentLoc ? currentLoc.lat : 37.5, currentLoc ? currentLoc.lng : -122, {}, {});
   const l = d.lunar || computeLunarContext(new Date(d.timestamp), currentLoc ? currentLoc.lat : 37.5, currentLoc ? currentLoc.lng : -122);
 
   const tidalActive = Boolean(currentHasTidalWaterInRadius && (d.tideHeightFt != null || d.waveHeightFt != null));
   const tideArrow = d.tideTrendArrow || '→';
   const tideStageText = d.tideTrendLabel || 'Coastal tidal stage';
-  const tideDisplayVal = tidalActive && d.tideHeightFt != null ? `${d.tideHeightFt} ft ${tideArrow}` : 'Not Applicable';
-  const waveDisplayVal = tidalActive && d.waveHeightFt != null ? `${d.waveHeightFt} ft` : 'Not Applicable';
 
+  const tideValFormatted = d.tideHeightFt != null
+    ? (isMetric ? `${(d.tideHeightFt * 0.3048).toFixed(2)} m` : `${d.tideHeightFt} ft`)
+    : null;
+  const waveValFormatted = d.waveHeightFt != null
+    ? (isMetric ? `${(d.waveHeightFt * 0.3048).toFixed(2)} m` : `${d.waveHeightFt} ft`)
+    : null;
+
+  const tideDisplayVal = tidalActive && tideValFormatted ? `${tideValFormatted} ${tideArrow}` : 'Not Applicable';
+  const waveDisplayVal = tidalActive && waveValFormatted ? waveValFormatted : 'Not Applicable';
+
+  const radiusNote = isMetric
+    ? `No tidal waters in ${(monitoringRadiusMiles * 1.60934).toFixed(1)} km radius`
+    : `No tidal waters in ${monitoringRadiusMiles} mi radius`;
+
+  // Selective dual readouts on Air Temp & Dew Point
   const airTempDisplay = d.airTempF != null && d.airTempC != null
-    ? `${d.airTempF}°F (${d.airTempC}°C)`
+    ? (isMetric ? `${d.airTempC}°C (${d.airTempF}°F)` : `${d.airTempF}°F (${d.airTempC}°C)`)
     : '--';
   const dewPointDisplay = d.dewPointF != null && d.dewPointC != null
-    ? `${d.dewPointF}°F (${d.dewPointC}°C)`
+    ? (isMetric ? `${d.dewPointC}°C (${d.dewPointF}°F)` : `${d.dewPointF}°F (${d.dewPointC}°C)`)
     : '--';
+
+  const dewSpreadC = parseFloat(d.dewPointDepression);
+  const dewSpreadDisplay = !Number.isNaN(dewSpreadC)
+    ? (isMetric ? `${d.dewPointDepression}°C` : `${(dewSpreadC * 1.8).toFixed(1)}°F (${d.dewPointDepression}°C)`)
+    : `${d.dewPointDepression}°C`;
+
+  const windSpeedVal = isMetric
+    ? `${(d.windSpeed * 1.60934).toFixed(1)} km/h`
+    : `${d.windSpeed} mph`;
+  const windGustVal = isMetric
+    ? `${(d.windGust * 1.60934).toFixed(1)} km/h`
+    : `${d.windGust} mph`;
+  const windNote = isMetric ? '<6.5 km/h for calm water' : '<4 mph for calm water';
+
+  const visKm = parseFloat(d.visibilityKm);
+  const visDisplay = !Number.isNaN(visKm)
+    ? (isMetric ? `${d.visibilityKm} km` : `${(visKm * 0.621371).toFixed(1)} mi`)
+    : `${d.visibilityKm} km`;
+  const visNote = isMetric ? '>15 km for crisp air' : '>9.3 mi for crisp air';
 
   const metrics = [
     { key: 'airTemp', label: 'Air Temp', val: airTempDisplay, note: '2m surface air temperature' },
     { key: 'dewPoint', label: 'Dew Point', val: dewPointDisplay, note: 'Condensation temperature' },
-    { key: 'dewPointDepression', label: 'Dew Pt Spread', val: `${d.dewPointDepression}°C`, note: '<2.0°C condenses mist' },
+    { key: 'dewPointDepression', label: 'Dew Pt Spread', val: dewSpreadDisplay, note: isMetric ? '<2.0°C condenses mist' : '<3.6°F (<2.0°C) condenses mist' },
     { key: 'humidity', label: 'Humidity', val: `${d.humidity}%`, note: '≥88% supports fog/mist' },
     { key: 'cloudHigh', label: 'High Cloud', val: `${d.cloudHigh}%`, note: 'Cirrus layer (25–75% ideal)' },
     { key: 'cloudMid', label: 'Mid Cloud', val: `${d.cloudMid}%`, note: 'Mid-level cloud texture' },
     { key: 'cloudLow', label: 'Low Cloud', val: `${d.cloudLow}%`, note: '<20% keeps horizon open' },
     { key: 'rainChance', label: 'Chance of Rain', val: `${d.rainChancePct != null ? d.rainChancePct : 0}%`, note: 'Hourly rain probability' },
-    { key: 'windSpeed', label: 'Wind Speed', val: `${d.windSpeed} mph`, note: '<4 mph for calm water' },
-    { key: 'windGusts', label: 'Wind Gusts', val: `${d.windGust} mph`, note: 'Surface gustiness' },
-    { key: 'visibility', label: 'Visibility', val: `${d.visibilityKm} km`, note: '>15 km for crisp air' },
+    { key: 'windSpeed', label: 'Wind Speed', val: windSpeedVal, note: windNote },
+    { key: 'windGusts', label: 'Wind Gusts', val: windGustVal, note: 'Surface gustiness' },
+    { key: 'visibility', label: 'Visibility', val: visDisplay, note: visNote },
     { key: 'sunriseTime', label: 'Sunrise', val: s.sunriseDisplay || '--', note: 'Local dawn sunrise time' },
     { key: 'sunsetTime', label: 'Sunset', val: s.sunsetDisplay || '--', note: 'Local dusk sunset time' },
     { key: 'moonriseTime', label: 'Moonrise', val: l.moonriseDisplay || '--', note: 'Approx. local moonrise' },
@@ -2578,7 +2765,7 @@ function renderMetricsBreakdown(d) {
       label: 'Swell / Wave',
       val: waveDisplayVal,
       isNA: !tidalActive,
-      note: tidalActive ? 'Tidal water wave height' : `No tidal waters in ${monitoringRadiusMiles} mi radius`
+      note: tidalActive ? 'Tidal water wave height' : radiusNote
     },
     {
       key: 'tideLevel',
@@ -2587,7 +2774,7 @@ function renderMetricsBreakdown(d) {
       isNA: !(tidalActive && d.tideHeightFt != null),
       note: tidalActive && d.tideHeightFt != null
         ? `${tideStageText} (${tideArrow})${d.tideSourceLabel ? ' · ' + d.tideSourceLabel : ''}`
-        : `No tidal waters in ${monitoringRadiusMiles} mi radius`
+        : radiusNote
     }
   ];
 

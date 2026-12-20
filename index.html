@@ -35,6 +35,11 @@
           <button id="modeVerboseBtn" class="mode-btn" title="Detailed descriptions & weights">Verbose</button>
         </div>
 
+        <div class="unit-toggle-group" role="group" aria-label="Measurement Units">
+          <button id="unitUsBtn" class="mode-btn active" title="Display measurements in U.S. Customary units (mi, °F, mph, ft)">US</button>
+          <button id="unitMetricBtn" class="mode-btn" title="Display measurements in Metric units (km, °C, km/h, m)">Metric</button>
+        </div>
+
         <div class="header-icon-actions">
           <button id="cacheLockToggleBtn" class="cache-lock-btn" aria-pressed="false" title="Lock current forecast snapshot for offline field use">
             <span id="cacheLockIcon" aria-hidden="true">📦</span>
@@ -116,6 +121,8 @@
           </div>
         </div>
         <div class="slider-control-wrap" id="timeSliderWrap">
+          <div class="slider-track-rail" id="sliderSolarRail" aria-hidden="true"></div>
+          <div class="slider-markers-layer" id="sliderSolarMarkers" aria-hidden="true"></div>
           <input type="range" id="timeSlider" min="0" max="47" value="0" class="time-slider" aria-label="48-Hour Prediction Horizon Slider">
         </div>
         <div class="timeline-ticks">

@@ -162,12 +162,14 @@ body.streamlined-mode .verbose-only-text {
   gap: 0.5rem;
 }
 
-.mode-toggle-group {
+.mode-toggle-group,
+.unit-toggle-group {
   display: inline-flex;
   background: var(--bg-card-elevated);
   border-radius: var(--radius-sm);
   padding: 2px;
   border: 1px solid var(--border-subtle);
+  flex-shrink: 0;
 }
 
 .mode-btn {
@@ -499,7 +501,7 @@ body.streamlined-mode .verbose-only-text {
 
 .time-readout {
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 1.25rem;
   color: var(--accent-teal);
   background: var(--bg-card-elevated);
   padding: 0.25rem 0.6rem;
@@ -510,12 +512,122 @@ body.streamlined-mode .verbose-only-text {
   opacity: 0.65;
 }
 
+.slider-control-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 28px;
+  margin: 0.35rem 0 0.2rem;
+}
+
+.slider-track-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 11px;
+  border-radius: 999px;
+  background: #0f172a;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.slider-markers-layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 16px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.solar-event-tick {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 14px;
+  border-radius: 1px;
+  transform: translate(-50%, -50%);
+  background: rgba(251, 191, 36, 0.9);
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.65);
+}
+
+.solar-event-tick.tick-sunrise {
+  background: #fb923c;
+}
+
+.solar-event-tick.tick-sunset {
+  background: #f59e0b;
+}
+
 .time-slider {
+  position: relative;
+  z-index: 3;
   width: 100%;
-  accent-color: var(--accent-teal);
-  height: 6px;
+  height: 28px;
+  margin: 0;
+  background: transparent;
   cursor: pointer;
-  margin: 0.45rem 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.time-slider:focus {
+  outline: none;
+}
+
+/* Transparent native tracks for cross-browser gradient rail alignment */
+.time-slider::-webkit-slider-runnable-track {
+  height: 8px;
+  background: transparent;
+  border: none;
+}
+
+.time-slider::-moz-range-track {
+  height: 8px;
+  background: transparent;
+  border: none;
+}
+
+/* Discrete dot with ring/halo thumb — WebKit / Chromium / Safari */
+.time-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #00f5d4;
+  border: 2px solid #0f172a;
+  box-shadow: 0 0 0 3px rgba(0, 245, 212, 0.26), 0 0 6px rgba(0, 245, 212, 0.35);
+  margin-top: -3px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.time-slider:hover::-webkit-slider-thumb,
+.time-slider:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 6px rgba(0, 245, 212, 0.34), 0 0 10px rgba(0, 245, 212, 0.55);
+}
+
+/* Discrete dot with ring/halo thumb — Firefox */
+.time-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #00f5d4;
+  border: 2px solid #0f172a;
+  box-shadow: 0 0 0 3px rgba(0, 245, 212, 0.26), 0 0 6px rgba(0, 245, 212, 0.35);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.time-slider:hover::-moz-range-thumb,
+.time-slider:focus-visible::-moz-range-thumb {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 6px rgba(0, 245, 212, 0.34), 0 0 10px rgba(0, 245, 212, 0.55);
 }
 
 .time-slider:disabled {
@@ -1388,4 +1500,9 @@ button,
   .map-viewport {
     height: clamp(290px, 44vw, 390px);
   }
+}
+
+/* Beta v1.0.0 (r16): US / Metric header toggle alignment */
+.header-action-row {
+  flex-wrap: wrap;
 }
