@@ -597,13 +597,13 @@ body.streamlined-mode .verbose-only-text {
 .time-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  background: #00f5d4;
-  border: 2px solid #0f172a;
+  background: transparent;
+  border: 2.5px solid #00f5d4;
   box-shadow: 0 0 0 3px rgba(0, 245, 212, 0.26), 0 0 6px rgba(0, 245, 212, 0.35);
-  margin-top: -3px;
+  margin-top: -4px;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
@@ -615,11 +615,11 @@ body.streamlined-mode .verbose-only-text {
 
 /* Discrete dot with ring/halo thumb — Firefox */
 .time-slider::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  background: #00f5d4;
-  border: 2px solid #0f172a;
+  background: transparent;
+  border: 2.5px solid #00f5d4;
   box-shadow: 0 0 0 3px rgba(0, 245, 212, 0.26), 0 0 6px rgba(0, 245, 212, 0.35);
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
@@ -1505,4 +1505,552 @@ button,
 /* Beta v1.0.0 (r16): US / Metric header toggle alignment */
 .header-action-row {
   flex-wrap: wrap;
+}
+
+
+/* ==========================================================================
+   Consolidated Location & Spatial Hub (r21)
+   ========================================================================== */
+.location-spatial-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1.15rem;
+}
+
+.hub-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hub-header-row h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.hub-controls-row {
+  display: grid;
+  grid-template-columns: minmax(200px, 1.45fr) minmax(190px, 1fr);
+  gap: 0.65rem;
+  align-items: center;
+}
+
+.hub-search-wrap {
+  width: 100%;
+  min-width: 0;
+}
+
+.hub-favorites-select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: var(--bg-card-elevated);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 8px;
+  padding: 0 0.6rem;
+  height: 38px;
+}
+
+.hub-favorites-select-wrap:focus-within {
+  border-color: var(--accent-teal);
+  box-shadow: 0 0 0 2px rgba(0, 245, 212, 0.16);
+}
+
+.hub-fav-star {
+  color: #f59e0b;
+  font-size: 0.95rem;
+  margin-right: 0.45rem;
+  pointer-events: none;
+}
+
+.hub-favorites-select {
+  width: 100%;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  font-weight: 500;
+  outline: none;
+  cursor: pointer;
+}
+
+.hub-favorites-select option {
+  background: #0f172a;
+  color: #f1f5f9;
+}
+
+.hub-current-loc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 38px;
+  padding: 0 0.85rem;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: var(--bg-card-elevated);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.hub-current-loc-btn:hover {
+  border-color: var(--accent-teal);
+  background: rgba(0, 245, 212, 0.08);
+}
+
+.hub-active-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 10px;
+  padding: 0.65rem 0.85rem;
+}
+
+.hub-active-left {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.hub-pin-icon {
+  font-size: 1.05rem;
+  opacity: 0.85;
+}
+
+.hub-active-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.hub-name-coords {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.hub-name-coords h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.hub-dot-sep {
+  color: var(--text-muted);
+}
+
+.hub-badges-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.hub-active-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.hub-map-wrapper {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.hub-map-wrapper.map-collapsed .hub-map-viewport,
+.hub-map-wrapper.map-collapsed .spatial-overlay-pill {
+  display: none;
+}
+
+.hub-map-wrapper.map-collapsed {
+  min-height: 44px;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0.4rem 0.6rem;
+}
+
+.hub-map-bottom-right {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 450;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.hub-map-wrapper.map-collapsed .hub-map-bottom-right {
+  position: static;
+}
+
+.hub-map-loc-btn {
+  height: 28px;
+  width: 28px;
+  padding: 0;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 6px;
+}
+
+.hub-map-viewport {
+  height: 280px;
+  width: 100%;
+}
+
+.spatial-overlay-pill {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  z-index: 450;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.86);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+}
+
+.spatial-pill-label {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.hub-radius-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  background: rgba(30, 41, 59, 0.75);
+  border-radius: 6px;
+  padding: 2px;
+}
+
+.hub-radius-group .radius-btn {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 0.55rem;
+  line-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+}
+
+.spatial-pill-area {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.hub-map-toggle-btn {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  gap: 0.35rem;
+  padding: 0 0.65rem;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(15, 23, 42, 0.88);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hub-map-toggle-btn:hover {
+  border-color: var(--accent-teal);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 720px) {
+  .hub-controls-row {
+    grid-template-columns: 1fr;
+  }
+  .hub-active-strip {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .hub-active-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+
+/* Search Clear (X) Button (r25) */
+.search-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.search-input-wrap .search-input {
+  width: 100%;
+  padding-right: 2rem;
+}
+
+.search-input-wrap .search-input::-webkit-search-cancel-button,
+.search-input-wrap .search-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+.search-clear-btn {
+  position: absolute;
+  right: 0.45rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(148, 163, 184, 0.18);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.search-clear-btn:hover {
+  background: rgba(148, 163, 184, 0.32);
+  color: var(--text-primary);
+}
+
+
+/* Hub Rename & Delete Favorite Buttons (r27) */
+.hub-fav-action-btn {
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.88);
+  color: #cbd5e1;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.hub-fav-action-btn:hover {
+  border-color: var(--accent-teal);
+  color: var(--text-primary);
+  background: rgba(30, 41, 59, 0.95);
+}
+
+#hubRenameFavBtn {
+  padding: 0 0.65rem;
+}
+
+#hubDeleteFavBtn {
+  width: 28px;
+  padding: 0;
+  font-size: 0.8rem;
+}
+
+
+/* In-App Favorite Delete Confirmation Modal (r29/r30) */
+#deleteFavModal {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(5, 8, 17, 0.78);
+  backdrop-filter: blur(4px);
+}
+
+#deleteFavModal.hidden {
+  display: none !important;
+}
+
+.delete-fav-modal-card {
+  max-width: 400px;
+  width: 100%;
+}
+
+.delete-fav-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.btn-danger {
+  background: rgba(239, 68, 68, 0.18);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.55);
+  border-radius: 8px;
+  padding: 0.5rem 0.95rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-danger:hover {
+  background: rgba(239, 68, 68, 0.32);
+  color: #ffffff;
+  border-color: rgba(248, 113, 113, 0.85);
+}
+
+/* GPS Current Location button inside .hub-controls-row (r34) */
+.hub-controls-loc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  padding: 0;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+/* Keep Favorites/Location dropdown & GPS button on the same line (r35) */
+.hub-fav-gps-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.hub-fav-gps-row .hub-favorites-select-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.hub-fav-gps-row .hub-favorites-select {
+  width: 100%;
+  min-width: 0;
+}
+
+.hub-fav-gps-row .hub-controls-loc-btn {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+}
+
+
+/* Beta v1.0.0 (r37): Shared bottom bar for Spatial View pill & Hide Map toggle */
+.hub-map-bottom-bar {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 20px;
+  z-index: 450;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  pointer-events: none;
+}
+
+.hub-map-bottom-bar > * {
+  pointer-events: auto;
+}
+
+.hub-map-bottom-bar .spatial-overlay-pill {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.3rem;
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0.25rem 0.5rem;
+}
+
+.hub-map-bottom-bar .spatial-overlay-pill::-webkit-scrollbar {
+  display: none;
+}
+
+.hub-map-bottom-bar .hub-map-bottom-right {
+  position: static;
+  flex: 0 0 auto;
+}
+
+.hub-map-bottom-bar .hub-map-toggle-btn {
+  white-space: nowrap;
+  padding: 0 0.55rem;
+  font-size: 0.76rem;
+}
+
+@media (max-width: 520px) {
+  .hub-map-bottom-bar .spatial-pill-area {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .hub-map-bottom-bar .spatial-pill-label {
+    display: inline;
+    font-size: 0.74rem;
+    white-space: nowrap;
+  }
+  .hub-map-bottom-bar .radius-btn {
+    padding: 0 0.42rem;
+    font-size: 0.74rem;
+  }
+  .hub-map-bottom-bar .hub-map-toggle-btn {
+    padding: 0 0.5rem;
+    font-size: 0.74rem;
+  }
+}
+
+
+/* Beta v1.0.0 (r39): Unclip collapsed Map toggle & hug Radius pill contents */
+.hub-map-wrapper.map-collapsed .hub-map-bottom-bar {
+  position: static;
+  width: 100%;
+  justify-content: flex-end;
+  pointer-events: auto;
 }

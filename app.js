@@ -197,18 +197,18 @@ const INFO_CONTENT = {
 
 const METRIC_DEFINITIONS = {
   cloudHigh: {
-    title: 'High Cloud Cover (%)',
-    desc: 'High-altitude cirrus and cirrostratus clouds. Thin, wispy high clouds catch low-angle dawn and dusk sunlight without blocking the sun itself.',
+    title: 'Clouds High (%) — >8 km / >26,000 ft',
+    desc: 'Open-Meteo Forecast API high-altitude layer (above 8 km / 26,000 ft): cirrus, cirrostratus, and cirrocumulus. Thin, wispy high clouds catch low-angle dawn and dusk sunlight without blocking the sun itself.',
     ideal: 'Sunrise/Sunset Color & Burn: 25%–75% | Night Sky: < 10%'
   },
   cloudMid: {
-    title: 'Mid Cloud Cover (%)',
-    desc: 'Mid-level altocumulus and altostratus layers. Add texture and dramatic contrast when breaks allow angled light through.',
+    title: 'Clouds Mid (%) — 3–8 km / 10,000–26,000 ft',
+    desc: 'Open-Meteo Forecast API mid-level layer (3–8 km / 10,000–26,000 ft): altocumulus and altostratus. Adds texture and dramatic contrast when breaks allow angled light through.',
     ideal: 'Dramatic Light & Burn Setup: 20%–65% | Night Sky: < 10%'
   },
   cloudLow: {
-    title: 'Low Cloud Cover (%)',
-    desc: 'Low stratus or cumulus clouds near the horizon or surface. Heavy low clouds often block low-angle horizon light or obscure stars.',
+    title: 'Clouds Low (%) — 0–3 km / 0–10,000 ft',
+    desc: 'Open-Meteo Forecast API low-level layer (up to 3 km / 10,000 ft): stratus, stratocumulus, cumulus, and fog. Heavy low clouds often block low-angle horizon light or obscure stars.',
     ideal: 'Open Horizon / Clear Night: < 20%'
   },
   rainChance: {
@@ -498,10 +498,10 @@ function updateCacheLockUI() {
       : 'Lock current 48-hour forecast snapshot for offline field use';
   }
   if (icon) {
-    icon.textContent = isLocked ? '🔒' : '📦';
+    icon.textContent = isLocked ? '🔒' : '🔓';
   }
   if (label) {
-    label.textContent = isLocked ? 'Cache Locked' : 'Cache Lock';
+    label.textContent = isLocked ? 'Locked' : 'Unlocked';
   }
   if (badge) {
     if (isLocked) {
@@ -752,9 +752,36 @@ function computeLunarContext(dateObj, latDeg, lngDeg) {
     phaseName,
     moonriseDisplay: formatMinutesAsClock(moonriseMin),
     moonsetDisplay: formatMinutesAsClock(moonsetMin),
+    moonDeclinationDeg: (declRad * 180) / Math.PI,
+    moonriseAzimuthDisplay: formatAzimuthDeg(computeRiseSetAzimuthDeg(latDeg, (declRad * 180) / Math.PI, true)),
+    moonsetAzimuthDisplay: formatAzimuthDeg(computeRiseSetAzimuthDeg(latDeg, (declRad * 180) / Math.PI, false)),
     moonAltitudeDeg,
     isMoonAboveHorizon
   };
+}
+
+function formatAzimuthDeg(deg) {
+  if (!Number.isFinite(deg)) return '--';
+  const norm = ((deg % 360) + 360) % 360;
+  const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+  const cardinal = dirs[Math.round(norm / 22.5) % 16];
+  return `${Math.round(norm)}° ${cardinal}`;
+}
+
+function computeRiseSetAzimuthDeg(latDeg, declDeg, isRise) {
+  const latRad = (latDeg * Math.PI) / 180;
+  const declRad = (declDeg * Math.PI) / 180;
+  const cosLat = Math.max(0.01, Math.cos(latRad));
+  const cosAz = Math.max(-1, Math.min(1, Math.sin(declRad) / cosLat));
+  const azRad = Math.acos(cosAz);
+  const azDeg = (azRad * 180) / Math.PI;
+  return isRise ? azDeg : (360 - azDeg);
+}
+
+function estimateSolarDeclinationDeg(dateObj) {
+  const start = new Date(dateObj.getFullYear(), 0, 0);
+  const dayOfYear = Math.floor((dateObj - start) / 86400000);
+  return 23.44 * Math.sin(((2 * Math.PI) / 365) * (dayOfYear - 81));
 }
 
 function buildSolarContext(timestampStr, lat, lng, dailySunriseMap, dailySunsetMap) {
@@ -816,12 +843,18 @@ function buildSolarContext(timestampStr, lat, lng, dailySunriseMap, dailySunsetM
   const isNight = solarElevationDeg <= -12;
   const isTwilightOrHorizon = !isNight && (solarElevationDeg <= 8 || isSunriseWindow || isSunsetWindow);
 
+  const solarDeclDeg = estimateSolarDeclinationDeg(dateObj);
+  const sunriseAzimuthDisplay = formatAzimuthDeg(computeRiseSetAzimuthDeg(lat, solarDeclDeg, true));
+  const sunsetAzimuthDisplay = formatAzimuthDeg(computeRiseSetAzimuthDeg(lat, solarDeclDeg, false));
+
   return {
     solarElevationDeg,
     minsFromSunrise,
     minsFromSunset,
     sunriseDisplay,
     sunsetDisplay,
+    sunriseAzimuthDisplay,
+    sunsetAzimuthDisplay,
     isSunriseWindow,
     isSunsetWindow,
     isDawnBlueHour,
@@ -1834,6 +1867,13 @@ function renderFavoritesUI() {
     }
   }
 
+  const hubRenameBtn = document.getElementById('hubRenameFavBtn');
+  const hubDeleteBtn = document.getElementById('hubDeleteFavBtn');
+  if (hubRenameBtn) hubRenameBtn.classList.toggle('hidden', !isFav);
+  if (hubDeleteBtn) hubDeleteBtn.classList.toggle('hidden', !isFav);
+
+  if (typeof syncFavoritesSelect === 'function') syncFavoritesSelect();
+  if (!listEl) return;
   if (favorites.length === 0) {
     listEl.innerHTML = `<p class="subtext">No favorites added yet. Search or tap any spot on the map, then tap ❤️ to title and save it.</p>`;
     return;
@@ -1879,6 +1919,7 @@ function renderFavoritesUI() {
 
       const target = favorites.find(f => f.id === id);
       if (target) {
+        clearLocationSearchField(false);
         window.scrollTo({ top: 0, behavior: 'smooth' });
         loadWeatherDataForLocation({ ...target, watchedPhenomena: Array.isArray(target.watchedPhenomena) ? [...target.watchedPhenomena] : [], forecast: [] }, true);
       }
@@ -2204,6 +2245,8 @@ function renderApp() {
   renderFavoritesUI();
   renderPhenomenaGroups(hourData, prevData);
   renderSolarTimelineTrack(currentLoc.forecast);
+  initLocationSpatialHub();
+  syncFavoritesSelect();
   renderMetricsBreakdown(hourData);
 }
 
@@ -2285,7 +2328,7 @@ function computeScoresForHour(d) {
     (d.visibilityKm >= 16 ? 35 : (d.visibilityKm >= 12 ? 20 : 0)) +
     (d.cloudMid < 35 ? 15 : 0)
   );
-  const sunsetGreenFlashScore = s.isSunsetWindow ? clamp(greenFlashRaw) : 0;
+  const sunsetGreenFlashScore = (s.isSunsetWindow && s.minsFromSunset <= 0) ? clamp(greenFlashRaw) : 0;
 
   // 11. Water Reflections (Blended wind/gust smoothing & capped contrast boost)
   const effectiveReflectionWind = (d.windSpeed * 0.75) + (d.windGust * 0.25);
@@ -2361,7 +2404,7 @@ function computeScoresForHour(d) {
       commonTerm: 'Colorful Dawn Sky / Morning Glow',
       score: sunriseColorScore,
       desc: 'Morning dawn light coloring high and mid clouds near sunrise.',
-      formulaSummary: 'Active in Sunrise window (softly in Dawn Blue Hour): 45% High + 35% Mid − 90% Low Cloud − Overcast Sheet Penalty + Clarity',
+      formulaSummary: 'Active in Sunrise window (this score is scaled down to 40% during Dawn Blue Hour rather than getting the full Sunrise Window score, and drops to 0% outside both windows): 45% High + 35% Mid − 90% Low Cloud − Overcast Sheet Penalty + Clarity',
       fieldTip: 'Face toward the eastern sky as dawn approaches; broken high and mid clouds catch warm hues best when the horizon stays open.'
     },
     {
@@ -2736,24 +2779,33 @@ function renderMetricsBreakdown(d) {
   const visDisplay = !Number.isNaN(visKm)
     ? (isMetric ? `${d.visibilityKm} km` : `${(visKm * 0.621371).toFixed(1)} mi`)
     : `${d.visibilityKm} km`;
-  const visNote = isMetric ? '>15 km for crisp air' : '>9.3 mi for crisp air';
+  const visNote = isMetric ? '>15 km for clear visibility' : '>9.3 mi for clear visibility';
+
+  const azLat = currentLoc && Number.isFinite(currentLoc.lat) ? currentLoc.lat : 37.5;
+  const azDate = new Date(d.timestamp || Date.now());
+  const azSolarDecl = estimateSolarDeclinationDeg(azDate);
+  const sunriseAz = s.sunriseAzimuthDisplay || formatAzimuthDeg(computeRiseSetAzimuthDeg(azLat, azSolarDecl, true));
+  const sunsetAz = s.sunsetAzimuthDisplay || formatAzimuthDeg(computeRiseSetAzimuthDeg(azLat, azSolarDecl, false));
+  const moonDeclDeg = Number.isFinite(l.moonDeclinationDeg) ? l.moonDeclinationDeg : (azSolarDecl * 0.85);
+  const moonriseAz = l.moonriseAzimuthDisplay || formatAzimuthDeg(computeRiseSetAzimuthDeg(azLat, moonDeclDeg, true));
+  const moonsetAz = l.moonsetAzimuthDisplay || formatAzimuthDeg(computeRiseSetAzimuthDeg(azLat, moonDeclDeg, false));
 
   const metrics = [
     { key: 'airTemp', label: 'Air Temp', val: airTempDisplay, note: '2m surface air temperature' },
     { key: 'dewPoint', label: 'Dew Point', val: dewPointDisplay, note: 'Condensation temperature' },
     { key: 'dewPointDepression', label: 'Dew Pt Spread', val: dewSpreadDisplay, note: isMetric ? '<2.0°C condenses mist' : '<3.6°F (<2.0°C) condenses mist' },
     { key: 'humidity', label: 'Humidity', val: `${d.humidity}%`, note: '≥88% supports fog/mist' },
-    { key: 'cloudHigh', label: 'High Cloud', val: `${d.cloudHigh}%`, note: 'Cirrus layer (25–75% ideal)' },
-    { key: 'cloudMid', label: 'Mid Cloud', val: `${d.cloudMid}%`, note: 'Mid-level cloud texture' },
-    { key: 'cloudLow', label: 'Low Cloud', val: `${d.cloudLow}%`, note: '<20% keeps horizon open' },
+    { key: 'cloudHigh', label: 'Clouds High', val: `${d.cloudHigh}%`, note: '>8 km / >26k ft · Cirrus layer' },
+    { key: 'cloudMid', label: 'Clouds Mid', val: `${d.cloudMid}%`, note: '3–8 km / 10–26k ft · Texture' },
+    { key: 'cloudLow', label: 'Clouds Low', val: `${d.cloudLow}%`, note: '0–3 km / 0–10k ft · <20% open' },
     { key: 'rainChance', label: 'Chance of Rain', val: `${d.rainChancePct != null ? d.rainChancePct : 0}%`, note: 'Hourly rain probability' },
     { key: 'windSpeed', label: 'Wind Speed', val: windSpeedVal, note: windNote },
     { key: 'windGusts', label: 'Wind Gusts', val: windGustVal, note: 'Surface gustiness' },
     { key: 'visibility', label: 'Visibility', val: visDisplay, note: visNote },
-    { key: 'sunriseTime', label: 'Sunrise', val: s.sunriseDisplay || '--', note: 'Local dawn sunrise time' },
-    { key: 'sunsetTime', label: 'Sunset', val: s.sunsetDisplay || '--', note: 'Local dusk sunset time' },
-    { key: 'moonriseTime', label: 'Moonrise', val: l.moonriseDisplay || '--', note: 'Approx. local moonrise' },
-    { key: 'moonsetTime', label: 'Moonset', val: l.moonsetDisplay || '--', note: 'Approx. local moonset' },
+    { key: 'sunriseTime', label: 'Sunrise', val: s.sunriseDisplay || '--', note: `Azimuth: ${sunriseAz}` },
+    { key: 'sunsetTime', label: 'Sunset', val: s.sunsetDisplay || '--', note: `Azimuth: ${sunsetAz}` },
+    { key: 'moonriseTime', label: 'Moonrise', val: l.moonriseDisplay || '--', note: `Azimuth: ${moonriseAz}` },
+    { key: 'moonsetTime', label: 'Moonset', val: l.moonsetDisplay || '--', note: `Azimuth: ${moonsetAz}` },
     {
       key: 'moonPhaseProgress',
       label: 'Moon Phase',
@@ -3028,6 +3080,203 @@ function initObfuscatedContactEmail() {
       }
 
       if (msgEl) msgEl.value = '';
+    });
+  }
+}
+
+
+// ==========================================================================
+// Consolidated Location & Spatial Hub Controls (r21)
+// ==========================================================================
+function syncFavoritesSelect() {
+  const selectEl = document.getElementById('favoritesSelect');
+  if (!selectEl) return;
+  const favs = (typeof getFavorites === 'function')
+    ? getFavorites()
+    : (Array.isArray(window.favorites) ? window.favorites : (typeof favorites !== 'undefined' && Array.isArray(favorites) ? favorites : []));
+
+  const curId = (typeof currentLoc !== 'undefined' && currentLoc) ? `${currentLoc.lat.toFixed(4)},${currentLoc.lng.toFixed(4)}` : '';
+  const options = [];
+
+  if (!favs || favs.length === 0) {
+    options.push('<option value="">Favorites: None saved</option>');
+  } else {
+    options.push('<option value="">Favorites: Select a spot…</option>');
+    favs.forEach((f, idx) => {
+      const fid = `${Number(f.lat).toFixed(4)},${Number(f.lng).toFixed(4)}`;
+      const isSelected = fid === curId ? ' selected' : '';
+      const cachedTag = (typeof isLocationCacheLocked === 'function' && isLocationCacheLocked(f.lat, f.lng)) ? ' (Cached)' : '';
+      const safeName = (f.name || `Favorite ${idx + 1}`).replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      options.push(`<option value="fav:${idx}"${isSelected}>★ ${safeName}${cachedTag}</option>`);
+    });
+  }
+  options.push('<option value="__save_current__">+ Save Current Location</option>');
+  selectEl.innerHTML = options.join('');
+}
+
+
+function clearLocationSearchField(focusInput = false) {
+  const inputEl = document.getElementById('locationSearchInput');
+  const clearBtn = document.getElementById('clearSearchBtn');
+  const dropdown = document.getElementById('searchResultsDropdown');
+  if (inputEl) {
+    inputEl.value = '';
+    if (focusInput) inputEl.focus();
+  }
+  if (clearBtn) {
+    clearBtn.classList.add('hidden');
+  }
+  if (dropdown) {
+    dropdown.classList.add('hidden');
+    dropdown.innerHTML = '';
+  }
+}
+
+function initSearchClearButton() {
+  const inputEl = document.getElementById('locationSearchInput');
+  const clearBtn = document.getElementById('clearSearchBtn');
+  if (!inputEl || !clearBtn || clearBtn.dataset.clearBound) return;
+  clearBtn.dataset.clearBound = '1';
+
+  const syncClearVisibility = () => {
+    clearBtn.classList.toggle('hidden', !inputEl.value);
+  };
+
+  inputEl.addEventListener('input', syncClearVisibility);
+  clearBtn.addEventListener('click', () => {
+    clearLocationSearchField(true);
+  });
+  syncClearVisibility();
+}
+
+function initLocationSpatialHub() {
+  initSearchClearButton();
+  const hubRenameBtn = document.getElementById('hubRenameFavBtn');
+  if (hubRenameBtn && !hubRenameBtn.dataset.hubBound) {
+    hubRenameBtn.dataset.hubBound = '1';
+    hubRenameBtn.addEventListener('click', () => {
+      if (typeof currentLoc === 'undefined' || !currentLoc) return;
+      const target = (typeof favorites !== 'undefined' && Array.isArray(favorites))
+        ? favorites.find(f => f.id === currentLoc.id)
+        : null;
+      if (target && typeof openFavoriteTitleModal === 'function') {
+        openFavoriteTitleModal(target, true);
+      }
+    });
+  }
+
+  const hubDeleteBtn = document.getElementById('hubDeleteFavBtn');
+  const deleteModal = document.getElementById('deleteFavModal');
+  const deleteMsg = document.getElementById('deleteFavModalMessage');
+  const closeDeleteBtn = document.getElementById('closeDeleteFavModalBtn');
+  const cancelDeleteBtn = document.getElementById('cancelDeleteFavBtn');
+  const confirmDeleteBtn = document.getElementById('confirmDeleteFavBtn');
+  let pendingDeleteFavId = null;
+
+  const closeDeleteModal = () => {
+    pendingDeleteFavId = null;
+    if (deleteModal) {
+      deleteModal.classList.add('hidden');
+      deleteModal.style.display = 'none';
+    }
+  };
+
+  if (hubDeleteBtn && !hubDeleteBtn.dataset.hubBound) {
+    hubDeleteBtn.dataset.hubBound = '1';
+    hubDeleteBtn.addEventListener('click', () => {
+      if (typeof currentLoc === 'undefined' || !currentLoc) return;
+      pendingDeleteFavId = currentLoc.id;
+      const favName = currentLoc.name || 'this favorite';
+      if (deleteMsg) {
+        deleteMsg.textContent = `Remove "${favName}" from your saved favorites?`;
+      }
+      if (deleteModal) {
+        deleteModal.classList.remove('hidden');
+        deleteModal.style.display = 'flex';
+      }
+    });
+  }
+
+  if (deleteModal && !deleteModal.dataset.escBound) {
+    deleteModal.dataset.escBound = '1';
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !deleteModal.classList.contains('hidden')) {
+        closeDeleteModal();
+      }
+    });
+  }
+
+  if (closeDeleteBtn && !closeDeleteBtn.dataset.hubBound) {
+    closeDeleteBtn.dataset.hubBound = '1';
+    closeDeleteBtn.addEventListener('click', closeDeleteModal);
+  }
+  if (cancelDeleteBtn && !cancelDeleteBtn.dataset.hubBound) {
+    cancelDeleteBtn.dataset.hubBound = '1';
+    cancelDeleteBtn.addEventListener('click', closeDeleteModal);
+  }
+  if (deleteModal && !deleteModal.dataset.hubBound) {
+    deleteModal.dataset.hubBound = '1';
+    deleteModal.addEventListener('click', (e) => {
+      if (e.target === deleteModal) closeDeleteModal();
+    });
+  }
+  if (confirmDeleteBtn && !confirmDeleteBtn.dataset.hubBound) {
+    confirmDeleteBtn.dataset.hubBound = '1';
+    confirmDeleteBtn.addEventListener('click', () => {
+      const targetId = pendingDeleteFavId;
+      closeDeleteModal();
+      if (!targetId) return;
+      if (typeof favorites !== 'undefined' && Array.isArray(favorites)) {
+        favorites = favorites.filter(f => f.id !== targetId);
+        localStorage.setItem('atmosphotic_favorites', JSON.stringify(favorites));
+        if (typeof renderFavoritesUI === 'function') renderFavoritesUI();
+        if (typeof syncFavoritesSelect === 'function') syncFavoritesSelect();
+      }
+    });
+  }
+
+  const selectEl = document.getElementById('favoritesSelect');
+  if (selectEl && !selectEl.dataset.hubBound) {
+    selectEl.dataset.hubBound = '1';
+    selectEl.addEventListener('change', () => {
+      const val = selectEl.value;
+      if (!val) return;
+      if (val === '__save_current__') {
+        const favBtn = document.getElementById('favoriteToggleBtn');
+        if (favBtn) favBtn.click();
+        setTimeout(syncFavoritesSelect, 50);
+        return;
+      }
+      if (val.startsWith('fav:')) {
+        const idx = parseInt(val.slice(4), 10);
+        const favs = (typeof favorites !== 'undefined' && Array.isArray(favorites)) ? favorites : [];
+        const picked = favs[idx];
+        if (picked && typeof loadWeatherDataForLocation === 'function') {
+          clearLocationSearchField(false);
+          loadWeatherDataForLocation({
+            ...picked,
+            watchedPhenomena: Array.isArray(picked.watchedPhenomena) ? [...picked.watchedPhenomena] : [],
+            forecast: []
+          }, true);
+        }
+      }
+    });
+  }
+
+  const toggleMapBtn = document.getElementById('toggleMapBtn');
+  const hubMapWrapper = document.getElementById('hubMapWrapper');
+  const toggleMapLabel = document.getElementById('toggleMapLabel');
+  const toggleMapArrow = document.getElementById('toggleMapArrow');
+  if (toggleMapBtn && hubMapWrapper && !toggleMapBtn.dataset.hubBound) {
+    toggleMapBtn.dataset.hubBound = '1';
+    toggleMapBtn.addEventListener('click', () => {
+      const isCollapsed = hubMapWrapper.classList.toggle('map-collapsed');
+      toggleMapBtn.setAttribute('aria-expanded', String(!isCollapsed));
+      if (toggleMapLabel) toggleMapLabel.textContent = 'Map';
+      if (toggleMapArrow) toggleMapArrow.textContent = isCollapsed ? '▼' : '▲';
+      if (!isCollapsed && typeof map !== 'undefined' && map && typeof map.invalidateSize === 'function') {
+        requestAnimationFrame(() => map.invalidateSize());
+      }
     });
   }
 }

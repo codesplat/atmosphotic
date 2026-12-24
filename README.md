@@ -2,6 +2,95 @@
 
 ## Rolling Changelog
 
+### Beta v1.0.0 (r39) - December 24, 2026
+- **Collapsed Map Toggle Alignment (`style.css`)**: Switched `.hub-map-wrapper.map-collapsed .hub-map-bottom-bar` to `position: static` so `Map ▼` is no longer clipped at the top edge when collapsed.
+- **Radius Pill Sizing (`style.css`)**: Changed `.hub-map-bottom-bar .spatial-overlay-pill` from `flex: 1 1 auto` to `flex: 0 1 auto` to remove excess empty space on the right side of the pill.
+- **Version Badge & Cache Bump (`index.html`, `sw.js`)**: Updated badge text to `Beta v1.0.0-r39` and bumped `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r39`.
+
+### Beta v1.0.0 (r38) - December 24, 2026
+- **Map Control Labels (`index.html`, `app.js`, `style.css`)**: Replaced `Spatial View:` with `Radius:` and kept it visible across mobile viewports. Simplified the map collapse toggle button to `Map ▲` (expanded) / `Map ▼` (collapsed).
+- **Version Badge & Cache Bump (`index.html`, `sw.js`)**: Updated badge text to `Beta v1.0.0-r38` and bumped `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r38`.
+
+### Beta v1.0.0 (r37) - December 24, 2026
+- **Spatial View & Hide Map Bottom Bar (`index.html`, `style.css`)**: Grouped `.spatial-overlay-pill` and `.hub-map-bottom-right` into a shared `.hub-map-bottom-bar` flex row at `bottom: 20px` (lifted off the Leaflet attribution line) with responsive mobile label/padding adjustments to prevent overlap.
+- **Version Badge & Cache Bump (`index.html`, `sw.js`)**: Updated badge text to `Beta v1.0.0-r37` and bumped `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r37`.
+
+### Beta v1.0.0 (r36) - December 24, 2026
+- **Lunar Azimuth ReferenceError Fix (`app.js`)**: Fixed `computeLunarContext()` to pass `latDeg` instead of undefined `lat` to `computeRiseSetAzimuthDeg()`, resolving the `ReferenceError: lat is not defined` crash during forecast loading and background revalidation.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r36`.
+
+### Beta v1.0.0 (r35) - December 24, 2026
+- **Favorites Dropdown & GPS Button Row (`index.html`, `style.css`)**: Moved `#centerCurrentLocBtn` to the right of the Favorites/Location dropdown and wrapped both inside `.hub-fav-gps-row` (`display: flex; flex-wrap: nowrap; min-width: 0;`) so the dropdown smoothly shrinks to keep both controls on the same line across viewport widths.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r35`.
+
+### Beta v1.0.0 (r34) - December 24, 2026
+- **Current Location GPS Button Relocation (`index.html`, `style.css`)**: Moved `#centerCurrentLocBtn` out of the Spatial View map overlay pill into `.hub-controls-row` between the search input and Favorites dropdown so it remains accessible when the map is hidden, styled as a `38px × 38px` square icon button with tooltip (`Use current GPS location`).
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r34`.
+
+### Beta v1.0.0 (r33) - December 24, 2026
+- **Rise/Set Azimuth Fallback Fix (`app.js`)**: Added direct fallback azimuth calculation inside `renderMetricsBreakdown()` and exposed `moonDeclinationDeg` on `computeLunarContext()` so cached or pre-`r32` forecast snapshots still display degrees and cardinal bearings instead of `Azimuth: --`.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r33`.
+
+### Beta v1.0.0 (r32) - December 24, 2026
+- **Spatial View Cross-hair (`index.html`)**: Moved the **Center on Current Location** cross-hair button immediately to the right of the **Spatial View** radius controls (`1 mi`, `5 mi`, `10 mi`).
+- **Range Slider Thumb (`style.css`)**: Made the slider thumb center transparent so the underlying solar-window track color shows through.
+- **Sunset Green Flash Fix (`app.js`)**: Gated `sunsetGreenFlashScore` to `s.minsFromSunset <= 0` so it reads `0%` after sunset.
+- **Sunrise Color Description (`app.js`)**: Updated `formulaSummary` to explicitly explain the 40% Dawn Blue Hour scaling and 0% cutoff outside both windows.
+- **Rise/Set Azimuth (`app.js`)**: Added compass bearing azimuth readouts (degrees + cardinal direction) to the **Sunrise**, **Sunset**, **Moonrise**, and **Moonset** cards.
+- **Live Hourly Feed Title (`index.html`)**: Renamed section header to **Atmospheric & Ocean Metrics (Live Hourly Feed)**.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r32`.
+
+### Beta v1.0.0 (r31) - December 22, 2026
+- **Cloud Layer Labels & Open-Meteo Altitudes (`app.js`)**: Renamed cloud metric cards to **Clouds High**, **Clouds Mid**, and **Clouds Low** with compact Metric & US altitude tags (`>8 km / >26k ft`, `3–8 km / 10–26k ft`, `0–3 km / 0–10k ft`), and updated `METRIC_DEFINITIONS` popovers to match **Open-Meteo's Forecast API**.
+- **In-App Cloud Band Reference Diagram (`index.html`)**: Added an offline-ready inline SVG Cloud Band Reference Diagram with both **Metric (km)** and **US (ft)** labels inside the User Guide modal, noting that the three forecast bands do not overlap.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r31`.
+
+### Beta v1.0.0 (r30) - December 21, 2026
+- **Delete Modal Visibility & Z-Index Fix (`style.css`, `app.js`)**: Added explicit `#deleteFavModal` fixed overlay/flex styling (`z-index: 2000`) and `#deleteFavModal.hidden { display: none !important; }`, plus explicit `style.display` toggling and `Escape` key dismissal in `app.js` so clicking **✕** reliably opens the in-app confirmation modal.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r30`.
+
+### Beta v1.0.0 (r29) - December 21, 2026
+- **In-App Favorite Delete Modal (`index.html`, `style.css`, `app.js`)**: Replaced the native browser `confirm(...)` dialog on `#hubDeleteFavBtn` (`✕`) with an in-app `#deleteFavModal` confirmation dialog featuring **Cancel** and **Remove** actions, backdrop dismissal, and close button support so VS Code Live Server no longer displays a `:5500 says` system popup.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r29`.
+
+### Beta v1.0.0 (r28) - December 21, 2026
+- **Favorite Delete Confirmation (`app.js`)**: Added a confirmation prompt (`confirm(...)`) to `#hubDeleteFavBtn` (`✕`) before removing the active location from saved favorites, displaying the location's name so accidental taps don't delete a spot.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r28`.
+
+### Beta v1.0.0 (r27) - December 21, 2026
+- **Hub Rename & Delete Buttons (`index.html`, `style.css`, `app.js`)**: Added `Rename` (`#hubRenameFavBtn`) and `✕` (`#hubDeleteFavBtn`) buttons directly to the active location strip in the **Location & Spatial Hub** card. They automatically appear whenever the active spot is a saved favorite and are styled as compact dark rounded buttons matching the UI.
+- **Removed Bottom Favorites Drawer (`index.html`, `app.js`)**: Removed the redundant **"Your Favorite Locations"** section from the bottom of the app and guarded `listEl` inside `renderFavoritesUI()` so favorite updates continue to run cleanly.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r27`.
+
+### Beta v1.0.0 (r26) - December 21, 2026
+- **Spatial View Pill Position (`style.css`)**: Moved `.spatial-overlay-pill` from the top-left corner (`top: 10px; left: 10px`) to the bottom-left corner (`bottom: 10px; left: 10px`) so it no longer overlaps Leaflet's top-left zoom controls.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r26`.
+
+### Beta v1.0.0 (r25) - December 21, 2026
+- **Search Clear (X) Button (`index.html`, `style.css`, `app.js`)**: Added a custom `#clearSearchBtn` (`✕`) inside `.search-input-wrap` that appears whenever `#locationSearchInput` has text, clears the input and closes `#searchResultsDropdown` on tap/click, and hides the duplicate native WebKit search cancel icon.
+- **Clear Search on Favorite Selection (`app.js`)**: Added `clearLocationSearchField()` and invoked it when selecting a saved favorite from either the `#favoritesSelect` dropdown or `#favoritesList`.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r25`.
+
+### Beta v1.0.0 (r24) - December 21, 2026
+- **Map Height Adjustment (`style.css`)**: Increased `.hub-map-viewport` height from `220px` to `280px` (~27% taller) for improved scouting visibility.
+- **Horizon Title Simplification (`index.html`)**: Removed `"48-Hour "` from the **Prediction Horizon** card title.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r24`.
+
+### Beta v1.0.0 (r23) - December 21, 2026
+- **Favorites Dropdown Fix (`app.js`)**: Wired `#favoritesSelect` to call `loadWeatherDataForLocation(...)` directly (matching `#favoritesList`), so selecting a favorite relocates the map pin, updates active location readouts, and reloads the 48-hour forecast. Also synced `#favoritesSelect` inside `renderFavoritesUI()` and used `isLocationCacheLocked()` for `(Cached)` labels.
+- **Compact Map & Hub Controls (`index.html`, `style.css`)**: Removed `"Unlocked"`/`"Locked"` text from the Cache Lock button (`Cache 🔓` / `Cache 🔒`), removed `"Current Location"` text from `#centerCurrentLocBtn` (now a `28px × 28px` icon button), and matched the **Spatial View** radius control buttons (`1 mi`, `5 mi`, `10 mi`) to the `28px` height of the **Hide Map / Show Map** button.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r23`.
+
+### Beta v1.0.0 (r22) - December 21, 2026
+- **Spatial View Verbose Area (`index.html`)**: Applied `.verbose-only-text` to `.spatial-pill-area` so the area readout (`~78.5 sq mi`) displays only in **Verbose** mode.
+- **Cache Lock Button Label (`index.html`, `app.js`)**: Updated `#cacheLockToggleBtn` to display **Cache 🔓 Unlocked** / **Cache 🔒 Locked** reflecting the active offline cache state.
+- **Current Location Button Relocation (`index.html`, `style.css`)**: Moved `#centerCurrentLocBtn` (crosshair/GPS locate SVG icon) into the lower-right map control group directly to the left of **Hide Map / Show Map**, and simplified the top control row to a 2-column Search + Favorites layout.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r22`.
+
+### Beta v1.0.0 (r21) - December 21, 2026
+- **Consolidated Location & Spatial Hub (`index.html`, `style.css`, `app.js`)**: Unified Search, Favorites dropdown (`#favoritesSelect` with `+ Save Current Location`), Current Location GPS button, compact active spot strip (with Favorite/Cache Lock/Info actions), and collapsible Spatial View map (`#toggleMapBtn`) with an overlaid radius pill (`1 mi | 5 mi | 10 mi` + area readout) into one top card while keeping all existing element IDs intact.
+- **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r21`.
+
 ### Beta v1.0.0 (r20) - December 20, 2026
 - **48-Hour Horizon Info Modal Update (`app.js`)**: Updated the `predictionHorizon` `(i)` info guide to document the discrete dot-with-halo thumb, dynamic 10-minute exact-solar color rail (`Dawn/Dusk Blue Hour`, `Sunrise Window`, `Daytime`, `Sunset Window`, `Night`), and vertical orange exact sunrise/sunset event tick markers.
 - **Service Worker Cache Bump (`sw.js`)**: Updated `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r20`.
