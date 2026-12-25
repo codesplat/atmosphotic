@@ -2,6 +2,12 @@
 
 ## Rolling Changelog
 
+### Beta v1.0.0 (r40) - December 25, 2026
+- **Dark-Mode Leaflet Popup (`style.css`)**: Restyled `.leaflet-popup-content-wrapper`, `.leaflet-popup-content`, `.leaflet-popup-tip`, and `.leaflet-popup-close-button` as a translucent dark slate pill matching the app's UI chrome.
+- **Upper-Right Map Toggle (`index.html`, `style.css`)**: Moved the `Map ▲ / ▼` button from `.hub-map-bottom-bar` to `.hub-map-top-right` in the upper right of the map viewport, keeping it aligned and unclipped when collapsed.
+- **Add to Home Screen Nudge (`index.html`, `style.css`, `app.js`)**: Added a dismissible one-line install banner (`#a2hsBanner`) shown after a user's second visit when not already running in standalone mode.
+- **Version Badge & Cache Bump (`index.html`, `sw.js`)**: Updated badge text to `Beta v1.0.0-r40` and bumped `CACHE_NAME` to `atmosphotic-beta-v1.0.0-r40`.
+
 ### Beta v1.0.0 (r39) - December 24, 2026
 - **Collapsed Map Toggle Alignment (`style.css`)**: Switched `.hub-map-wrapper.map-collapsed .hub-map-bottom-bar` to `position: static` so `Map ▼` is no longer clipped at the top edge when collapsed.
 - **Radius Pill Sizing (`style.css`)**: Changed `.hub-map-bottom-bar .spatial-overlay-pill` from `flex: 1 1 auto` to `flex: 0 1 auto` to remove excess empty space on the right side of the pill.

@@ -3280,3 +3280,50 @@ function initLocationSpatialHub() {
     });
   }
 }
+
+
+// Beta v1.0.0 (r40): Dismissible Add to Home Screen Nudge (after 2nd visit)
+(function initA2hsNudge() {
+  const banner = document.getElementById('a2hsBanner');
+  const installBtn = document.getElementById('a2hsInstallBtn');
+  const dismissBtn = document.getElementById('a2hsDismissBtn');
+  if (!banner || !dismissBtn) return;
+
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (isStandalone) return;
+
+  try {
+    if (localStorage.getItem('atmosphotic_a2hs_dismissed') === '1') return;
+    const prevVisits = parseInt(localStorage.getItem('atmosphotic_visit_count') || '0', 10) || 0;
+    const visits = prevVisits + 1;
+    localStorage.setItem('atmosphotic_visit_count', String(visits));
+    if (visits > 2) {
+      banner.hidden = false;
+    }
+  } catch (e) {
+    // Ignore storage errors in restricted contexts
+  }
+
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (installBtn) installBtn.hidden = false;
+  });
+
+  if (installBtn) {
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      banner.hidden = true;
+      try { localStorage.setItem('atmosphotic_a2hs_dismissed', '1'); } catch (e) {}
+    });
+  }
+
+  dismissBtn.addEventListener('click', () => {
+    banner.hidden = true;
+    try { localStorage.setItem('atmosphotic_a2hs_dismissed', '1'); } catch (e) {}
+  });
+})();
